@@ -1,5 +1,5 @@
 // Network first, so a visitor online always gets the current atlas. A complete saved copy answers only when the network does not.
-const prefix='canyon-atlas-',settled=new Set()
+const prefix='huntsville-sandbox-',settled=new Set()
 self.addEventListener('install',()=>self.skipWaiting())
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 async function savedCopy(){

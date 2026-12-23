@@ -189,8 +189,8 @@ let saying
 function say(text){const t=$('toast');t.textContent=text;t.hidden=false;clearTimeout(saying);saying=setTimeout(()=>t.hidden=true,5200)}
 
 // The saved copy covers the map, trails, forest and slope layer. Road LiDAR, old maps and live readings need a connection.
-const offlineFiles=['./','index.html','style.css','three-global.js','three.module.js','three.core.js','data.js','outdoors.js','access.js','route.js','corridor.js','forest.js','conditions.js','outings.js','app.js','flight.js','detail.js','relief.jpg','canopy.webp','slope.png','trees.bin','grove.bin','Sources.html']
-const offlineName='canyon-atlas-'
+const offlineFiles=['./','index.html','style.css','three-global.js','three.module.js','three.core.js','data.js','outdoors.js','access.js','route.js','corridor.js','forest.js','conditions.js','outings.js','app.js','flight.js','detail.js','relief.jpg','canopy.webp','slope.png','trees.bin','grove.bin','Sources.html','icon.svg']
+const offlineName='huntsville-sandbox-'
 const canSave=()=>'serviceWorker' in navigator&&'caches' in window&&isSecureContext
 const savedCopies=async()=>(await caches.keys()).filter(k=>k.startsWith(offlineName))
 // Each copy is one matched set. The last one goes only after the new one is complete.
@@ -207,7 +207,7 @@ async function saveCopy(step=()=>{}){
   await cache.put('complete',new Response(''))
  }catch(e){await caches.delete(name);throw e}
  for(const k of await savedCopies())if(k!==name)await caches.delete(k)
- localStorage.setItem('savedOffline',today());offlineState()
+ localStorage.setItem('huntsvilleSaved',today());offlineState()
 }
 async function saveOffline(){
  const b=$('saveOffline')
@@ -218,17 +218,17 @@ async function saveOffline(){
  }catch(e){console.warn(e.message);b.disabled=false;b.textContent='Could not save. Try again'}
 }
 async function refreshOffline(){
- if(!canSave()||!localStorage.getItem('savedOffline')||navigator.connection?.saveData)return
+ if(!canSave()||!localStorage.getItem('huntsvilleSaved')||navigator.connection?.saveData)return
  const last=Math.max(0,...(await savedCopies()).map(k=>Number(k.slice(offlineName.length))))
  if(Date.now()-last>3600000)await saveCopy().catch(()=>{})
 }
 async function dropOffline(){
  for(const k of await savedCopies())await caches.delete(k)
  await (await navigator.serviceWorker.getRegistration())?.unregister()
- localStorage.removeItem('savedOffline');offlineState()
+ localStorage.removeItem('huntsvilleSaved');offlineState()
 }
 function offlineHTML(){
- const day=localStorage.getItem('savedOffline')
+ const day=localStorage.getItem('huntsvilleSaved')
  return !canSave()?'':'<section class="offline"><div><b>'+(day?'Saved for offline use':'No signal in the canyon')+'</b><small>'+(day?'Map copy from '+day+'. ':'Save the map, trails and routes to this device.')+'</small></div>'+
   (day?'<button class="textbtn" id="dropOffline">Remove</button>':'<button class="action" id="saveOffline">Save map</button>')+'</section>'
 }
