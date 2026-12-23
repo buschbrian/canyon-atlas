@@ -13,15 +13,11 @@ import numpy as np
 import rasterio
 import shapely as sh
 from PIL import Image
-from pyproj import Transformer
 
-# ---- Change these for your area ----
-WEST, TOP = 431000, 4510000      # northwest corner of the window, in meters
-EPSG = 26912                     # NAD83 / UTM zone of the window
-IN = Path("work")                # dem5.tif, trails.geojson, roads.geojson, places.csv, and lakes.geojson and streams.geojson if you have them
-TRAIL_ID, TRAIL_NAME = "trail_no", "trail_name"   # field names in trails.geojson
+from area import ENTRANCE, EPSG, TOP, TRAIL_ID, TRAIL_NAME, WEST, to_grid
+
+IN = Path("work")   # dem5.tif, trails.geojson, roads.geojson, places.csv, and lakes.geojson and streams.geojson if you have them
 FEET = 3.28084
-# ------------------------------------
 
 with rasterio.open(IN/"dem5.tif") as src:
     assert src.shape == (2000, 4000) and src.res == (5, 5), "dem5.tif must be 4000 x 2000 cells of 5 m"
@@ -29,7 +25,6 @@ with rasterio.open(IN/"dem5.tif") as src:
     z = src.read(1).astype("f4")
     assert np.isfinite(z).all() and z.min() > -100, "dem5.tif has holes. Add another source or fill them first"
 
-to_grid = Transformer.from_crs(4326, EPSG, always_xy=True)
 window = sh.box(0, 0, 20000, 10000)
 
 
@@ -102,7 +97,8 @@ assert road_parts, "roads.geojson has no line inside the window"
 if len(road_parts) > 1:
     print("Warning: the road is in", len(road_parts), "pieces. Fix this before the route planner or the LiDAR ride.")
 roads = [sh.get_coordinates(p).round().tolist() for p in road_parts]
-start = min((p for r in roads for p in (r[0], r[-1])), key=lambda p: p[0])
+axis, sign = {"west":(0, 1), "east":(0, -1), "north":(1, 1), "south":(1, -1)}[ENTRANCE]
+start = min((p for r in roads for p in (r[0], r[-1])), key=lambda p: sign*p[axis])
 
 places = []
 with open(IN/"places.csv", newline="") as fp:

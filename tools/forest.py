@@ -7,6 +7,7 @@ pack: public/trees.bin, public/grove.bin and public/canopy.webp from every scann
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import argparse
+import csv
 import gzip
 import json
 import re
@@ -32,6 +33,8 @@ CONIFER, SUBALPINE, ASPEN, MAPLE, OAK, WOODLAND, OTHER, MIXED = range(8)
 TYPES = {7051:CONIFER, 7052:CONIFER, 7055:SUBALPINE, 7056:SUBALPINE, 7020:SUBALPINE, 7049:SUBALPINE,
          7011:ASPEN, 7061:MIXED, 7012:MAPLE, 7107:OAK, 9336:OAK, 7016:WOODLAND, 7019:WOODLAND,
          7062:WOODLAND, 7900:OTHER, 7901:OTHER, 7920:OTHER, 7921:OTHER, 7904:OTHER, 9329:OTHER, 9328:OTHER}
+# A new area uses this table from starter/trees.py instead. It gives each type a mix of groups.
+MIXES = Path("work/tree_groups.csv")
 
 
 def tiles(extra):
@@ -196,13 +199,37 @@ def landfire(name):
         return src.read(1)[4:404, 4:804]
 
 
+def mixes(evt):
+    """Wooded cells, a type for every cell, each type's running group shares, and a group for every cell."""
+    rows = list(csv.DictReader(MIXES.open()))
+    types = np.full(evt.shape, -1)
+    for n, r in enumerate(rows):
+        types[evt == int(r["code"])] = n
+    wooded = types >= 0
+    assert wooded.any(), "No wooded type in this window"
+    types = spread(types, -1)
+    shares = np.array([[float(r[g]) for g in ["conifer", "spruce", "aspen", "maple", "oak", "small", "leafy"]] for r in rows])/100
+    # Groups come in patches about 100 m wide, so a mixed forest looks mottled and not like static.
+    rng = np.random.default_rng(2024)
+    noise = rng.random((7, *evt.shape))
+    for _ in range(2):
+        noise = sum(np.roll(noise, s, (1, 2)) for s in [(j, i) for j in (-1, 0, 1) for i in (-1, 0, 1)])
+    even = (noise.reshape(7, -1).argsort(1).argsort(1)+.5).reshape(noise.shape)/evt.size
+    with np.errstate(divide="ignore"):
+        kind = (np.log(shares[types]).transpose(2, 0, 1)-np.log(-np.log(even))).argmax(0).astype(np.uint8)
+    return wooded, types, shares.cumsum(1), kind
+
+
 def pack():
     evt, cc, ch = (landfire(n).astype(float) for n in ["EVT", "CC", "CH"])
-    kind = np.full(evt.shape, 255, dtype=np.uint8)
-    for code, group in TYPES.items():
-        kind[evt == code] = group
-    raw_kind = kind.copy()
-    kind = spread(kind, 255)
+    if MIXES.exists():
+        stands, types, running, kind = mixes(evt)
+    else:
+        kind = np.full(evt.shape, 255, dtype=np.uint8)
+        for code, group in TYPES.items():
+            kind[evt == code] = group
+        stands = (kind != 255) & (kind != OTHER)
+        kind = spread(kind, 255)
     cover = np.zeros((2000, 4000), dtype="f4")
     height = np.zeros_like(cover)
     scanned = np.zeros(cover.shape, dtype=bool)
@@ -224,7 +251,7 @@ def pack():
     rng = np.random.default_rng(1312)
     # Elsewhere: a jittered 5 m grid thinned by the mapped cover, at the mapped height.
     up = lambda a: a.repeat(5, 0).repeat(5, 1)
-    wooded = up((raw_kind != 255) & (raw_kind != OTHER))
+    wooded = up(stands)
     mapped = np.where(wooded, up(cc)/100, 0)
     fill = ~scanned
     # Drawn softer than the scan, since these cells come from a 30 m map.
@@ -241,6 +268,10 @@ def pack():
     u = np.clip((trees[:, 0]+rng.normal(0, 9, len(trees)))//25, 0, 799).astype(int)
     v = np.clip((trees[:, 1]+rng.normal(0, 9, len(trees)))//25, 0, 399).astype(int)
     group = kind[v, u].copy()
+    if MIXES.exists():
+        # Two trees in five differ from their patch. The mix over the whole type stays as given.
+        other = rng.random(len(group)) < .4
+        group[other] = (rng.random(other.sum())[:, None] >= running[types[v[other], u[other]]][:, :6]).sum(1)
     mixed = group == MIXED
     group[mixed] = np.where(rng.random(mixed.sum()) < .5, ASPEN, CONIFER)
     col = (trees[:, 0]//CHUNK).astype(int)
