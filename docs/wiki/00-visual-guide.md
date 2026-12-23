@@ -50,7 +50,7 @@ No scan of your area? The free national maps are enough. Every tree in the Hunts
 
 ![Bands of color for seven kinds of tree, January to December](images/season-colors.svg)
 
-Aspens turn gold in late September. Maples go red a little earlier. Evergreens stay the same all year. You can change every color and date in one small table. [Change the colors](25-trees-and-seasons.md#5-change-color-with-the-date)
+Aspens turn gold in late September. Maples go red a little earlier. Evergreens stay the same all year. You can change the colors and dates in a few small tables. [Change the colors](25-trees-and-seasons.md#5-change-color-with-the-date)
 
 ![Height of the snow edge on shaded and sunny slopes, January to December](images/snow-line.svg)
 
@@ -65,16 +65,17 @@ Snow lasts longer on slopes that face away from the sun. These are typical dates
 | **You get** | 3D ground, trails, parking and a flyover | Trees, seasons, routes, weather and rules | A ride along the road through scanned trees and roofs |
 | **You need** | Elevation, trails, a road and a list of places | Free national tree maps, and someone to check the rules | Dense laser scans, about 100 GB of space and someone who can edit Python |
 | **How hard** | Start here | A few more steps | Much harder |
-| **Follow** | [Pages 1 to 6](README.md#the-pages-in-order) | Add [7](07-forest.md), [8](08-route-planner.md), [11](11-live-feeds.md) and [12](12-access-rules.md) | Add [9](09-lidar-road-ride.md) and [10](10-roofs.md) |
+| **Follow** | [Pages 1 to 6](README.md#the-pages-in-order), then [14](14-accessibility.md), [16](16-testing.md), [17](17-hosting-and-releases.md) and [19](19-licenses.md) | Add [7](07-forest.md), [8](08-route-planner.md), [11](11-live-feeds.md), [12](12-access-rules.md), [15](15-offline-use.md) and [18](18-upkeep.md) | Add [9](09-lidar-road-ride.md) and [10](10-roofs.md) |
 
 The computer does its part of a first map in under a minute. **Checking the trails and rules takes people much longer.** [Cost and effort](01-cost-and-effort.md)
 
-1. [Choose an area](02-choose-your-area.md) of about 20 x 10 km.
-2. [Download](03-find-your-data.md) elevation and trails.
-3. [Run the starter scripts](24-starter-scripts.md).
-4. Check every trail with someone local.
-5. [Add trees](07-forest.md) and [seasons](25-trees-and-seasons.md).
-6. [Test](16-testing.md) and [publish](17-hosting-and-releases.md).
+1. [Install the tools](04-setup.md).
+2. [Choose an area](02-choose-your-area.md) of 20 x 10 km.
+3. [Find and download](03-find-your-data.md) elevation and trails.
+4. [Copy the code](04-setup.md) and [run the starter scripts](24-starter-scripts.md).
+5. Check every trail with someone local.
+6. [Add trees](07-forest.md) and [seasons](25-trees-and-seasons.md).
+7. [Test](16-testing.md) and [publish](17-hosting-and-releases.md).
 
 Ready? [Start with page 1](01-cost-and-effort.md), or [see all the pages](README.md).
 
