@@ -2,19 +2,20 @@
 
 A 3D recreation map made of static files, plus a guide to building one somewhere else. People follow the same guide you do: `docs/wiki/README.md`. This file tells you where to start, what to run and what never to do.
 
-`public/` is the Mill Creek Canyon map. `examples/huntsville/` is a second map made with the guide. There is no framework, package install, server program or build step. Python writes data files, and the browser draws them.
+`public/` is the Mill Creek Canyon map. `examples/huntsville/` is a second map made with the guide. The website has no framework, packages, server program or build step. Building data needs Python packages, listed on page 4. Python writes data files, and the browser draws them.
 
 ## Pick your task
 
 | The person wants | Read | Then change |
 |---|---|---|
-| A map of their own area | `docs/wiki/` pages 2 to 6, in order, then `20-pitfalls.md` | A copy of this repository, not this one |
+| A map of their own area | `docs/wiki/20-pitfalls.md`, then pages 2 to 6 in order | A copy of this repository, not this one |
 | Trees on that map | `docs/wiki/07-forest.md` | `TYPES` in `tools/forest.py` |
 | Fall colors, snow, tree shapes | `docs/wiki/25-trees-and-seasons.md` | `public/forest.js` |
 | To use the trees or terrain in another program | `docs/wiki/26-file-formats.md` | Nothing here |
 | Route planning or slope angle | `docs/wiki/08-route-planner.md` | `tools/outdoors.py` |
 | Weather or other live data | `docs/wiki/11-live-feeds.md` | `public/app.js`, `public/conditions.js` |
-| Closures, fees or dog rules | `docs/wiki/12-access-rules.md` | `public/access.js` |
+| Closures, fees or dog rules | `docs/wiki/12-access-rules.md` | `public/access.js` for closures and fees. `dayRules` and `routeAdvice` in `public/app.js` for dogs and bikes |
+| A quick picture of the whole project | `docs/wiki/00-visual-guide.md` | Nothing |
 | To play with the sandbox | `examples/huntsville/README.md` | `examples/huntsville/` |
 | To find a fixed Millcreek value | `docs/wiki/22-swap-list.md` | As listed there |
 
@@ -33,13 +34,14 @@ Work in a fresh copy. Setup is on page 4. Run everything from the repository roo
 | 5 | Edit the settings block, then `python starter/new_area.py` **once** | It prints `14 files changed`, or close to it |
 | 6 | Set the same values, then `python starter/make_base.py` | It prints counts of trails, profiles and places |
 | 7 | `node starter/check_first_map.mjs` | `First map passed` |
-| 8 | Page 7 downloads, `python -B starter/evt_codes.py`, edit `TYPES`, then `python -B tools/forest.py pack` | The printed `trees` count is above zero |
-| 9 | `python -B tools/outdoors.py work`, then step 7 again | `First map passed`, with trail joins |
-| 10 | `python3 -m http.server 8765 --bind 127.0.0.1 --directory public` | The map draws at <http://127.0.0.1:8765/> with no console errors. Opening the file directly does not work |
+| 8 | Page 7 downloads, `python -B starter/evt_codes.py`, edit `TYPES`, then `python -B tools/forest.py pack` | The printed `trees` count is above zero. Then fix the "measured by LiDAR" wording (page 7, step 4) |
+| 9 | `python -B tools/outdoors.py work` | It prints one line with a `joins` count |
+| 10 | Put `canopy.webp`, `slope.png`, `trees.bin` and `grove.bin` back in `offlineFiles` (page 15), then step 7 again | `First map passed`, with trail joins. The check can't tell you if you forgot this |
+| 11 | `python3 -m http.server 8765 --bind 127.0.0.1 --directory public` | The map draws at <http://127.0.0.1:8765/> with no console errors. Opening the file directly does not work |
 
 `new_area.py` edits exact text. If it stops, it changed nothing. Start from a fresh copy rather than loosening its checks.
 
-If you rerun step 6, rerun step 9. Joins refer to trail points by position in a list.
+If you rerun step 6, rerun step 9 too. Joins refer to trail points by position in a list.
 
 `tests/check.mjs` expects Millcreek's data, so it fails on any other map. That is not a bug. Page 16 says how to adapt it.
 
@@ -82,5 +84,9 @@ These need local knowledge. Don't fill them in yourself:
 node tests/check.mjs                      # for changes to this repository's own map
 node starter/check_first_map.mjs          # for a new map in public/
 ```
+
+For the sandbox, `check_first_map.mjs` reads a folder named `public`. Run it from a temporary folder that holds a copy of `examples/huntsville/` under that name.
+
+If you changed `leafYear`, `evergreen` or `snowYear` in `public/forest.js`, run `node docs/wiki/figures.mjs` to redraw the diagrams.
 
 Neither check looks at the picture. Open the page at a wide and a phone width, try all four seasons and one route, and read the browser console. Report what you ran, what you saw and what you did not check.

@@ -85,7 +85,7 @@ The graphics card copies each shape many thousands of times in one go. This is c
 
 There are no image textures, and trees cast no shadows. That keeps the work light for small screens.
 
-**It draws only what helps.** Zoomed out, it draws fewer and larger trees. Zoomed in, it draws all of them, up to 150,000 of each shape, or 45,000 on a small screen. During a flyover, trees near the camera are all drawn and far ones thin out to 5 percent. A small screen draws 40 percent as many.
+**It draws only what helps.** Zoomed out, it draws fewer and larger trees. Zoomed in, it draws all of them, up to about 150,000 in view, or 45,000 on a small screen. During a flyover, trees near the camera are all drawn and far ones thin out to 5 percent. A small screen draws 40 percent as many in a flyover.
 
 **Trails stay readable.** Trail lines are drawn last. They show through trees but not through ridges.
 
@@ -97,11 +97,15 @@ There are no image textures, and trees cast no shadows. That keeps the work ligh
 2:[[1,'#a89f8e',.35],[128,'#a89f8e',.35],[148,'#96b862',.9],[185,'#7ba354',1],[250,'#8aa84d',1],[266,'#dcb035',1],[282,'#e3a526',.95],[300,'#bf9a4b',.5],[312,'#a89f8e',.35],[366,'#a89f8e',.35]],
 ```
 
+![Bands of color for seven kinds of tree, January to December](images/season-colors.svg)
+
 Each entry is a day of the year, a color and how full the leaves are, from 0 to 1. Day 266 is September 23, when these aspen turn gold. Day 312 is November 8, when they are bare. The browser blends between the two nearest entries, so any date works. Evergreens keep one color all year.
 
 ## 6. Add snow
 
 `snowYear` holds two heights for each time of year: where snow usually starts on shaded slopes, and where it starts on sunny ones. In between, the browser uses the direction each slope faces. The edge fades over 160 m of height, and steep ground holds less white.
+
+![Height of the snow edge on shaded and sunny slopes, January to December](images/snow-line.svg)
 
 **This is a typical look, not a snow report.** Keep that sentence on your map.
 

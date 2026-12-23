@@ -13,6 +13,8 @@ All of these sit in `public/`, or in `examples/huntsville/` for the second map.
 | `outdoors.js` | Trail joins, tree cover and slope along trails | `tools/outdoors.py` |
 | `slope.png` | Slope angle classes, 4000 × 2000 pixels | `tools/outdoors.py` |
 
+Millcreek's own `data.js` and `relief.jpg` came from an earlier script that is not in this repository. The format is the same.
+
 ## Positions
 
 Everything uses meters from the northwest corner of the window. `x` goes east and `y` goes south.
@@ -95,7 +97,7 @@ Save it as `read_trees.py` and run `python read_trees.py public`. It prints:
 1541519 trees, 1224434 from LiDAR. By group: [380508, 104074, 402257, 343439, 181384, 49508, 80349]
 ```
 
-The file does not say which trees came from LiDAR, only how many. To check your own reader, compare the count, the seven group totals and a few positions.
+The file does not say which trees came from LiDAR, only how many. To check your own reader, compare the count, the seven group totals and a few positions. Heights are whole meters, so many trees tie.
 
 The first part of any chunk is a fair sample that leans toward taller trees. To draw fewer trees, take the first part of each chunk. Don't take every tenth tree.
 
@@ -103,7 +105,7 @@ The first part of any chunk is a fair sample that leans toward taller trees. To 
 
 `treeLook(group, day)` in `forest.js` returns the color and leaf fullness for a day of the year. It blends `leafYear` in plain RGB between the two nearest dates. Groups 0, 1 and 5 keep the one color in `evergreen`.
 
-`canopy.webp` is gray crown shading, with tree cover as its transparency. Multiply it by the group color to paint the ground.
+`canopy.webp` is gray crown shading, with tree cover as its transparency. Multiply it by the group color to paint the ground. To match the map exactly, first brighten the color 1.32 times, average aspen and conifer in mixed cells, and draw the result at 90 percent. `dressForest()` and `paintForest()` do this.
 
 ## Terrain
 
@@ -113,6 +115,22 @@ The first part of any chunk is a fair sample that leans toward taller trees. To 
 - Row by row from the northwest corner, 25 m apart. The first is at `x = 0, y = 0` and the last at `x = 20000, y = 10000`
 
 The map draws two triangles in each 25 m cell. `elev(x, y)` in `app.js` reads a height the same way, so use it to place anything on the ground.
+
+### Read it in Python
+
+```python
+import base64, json, re
+from pathlib import Path
+import numpy as np
+
+text = Path("public/data.js").read_text()
+D = json.loads(re.search(r"^const D=(.*)$", text, re.M)[1].rstrip(";"))
+raw = base64.b64decode(re.search(r'const raw=atob\("([^"]+)"\)', text)[1])
+mesh = np.frombuffer(raw, "<u2").reshape(401, 801)   # meters. mesh[row, column], 25 m apart
+print(mesh.min(), "to", mesh.max(), "m,", len(D["routes"]), "trails")
+```
+
+It prints `1354 to 3115 m, 54 trails`.
 
 ## Trails, road and places
 
@@ -136,7 +154,7 @@ Each trail:
 | `lo`, `hi` | Lowest and highest point, in meters |
 | `clip` | `true` if the trail is cut at the edge of the window |
 | `osm` | Percent of points within 25 m of an OpenStreetMap path. Under 75 is marked for review |
-| `bikeLimit`, `wilderness`, `watershed`, `old` | Millcreek only. [The swap list](22-swap-list.md) covers them |
+| `bikeLimit`, `wilderness`, `watershed`, `old`, `bst`, `historicLayer`, `sourceID` | Millcreek only. The last three are on some trails. [The swap list](22-swap-list.md) covers them |
 
 ## Route planner
 
@@ -147,9 +165,9 @@ Each trail:
 | `road` | `points` as `[x, y, height in feet]`, `length` in meters, and the positions of `gate` and `booth` in that list |
 | `sections` | `[trail number, part]` for each line in the network. The road is last |
 | `joins` | `[section, point, section, point, gap in meters]`. Both numbers count from 0 |
-| `trees` | One digit for each profile point: tree cover in tenths, 0 to 9 |
-| `steep` | One digit for each profile point: the steepest class beside the trail, 0 to 5 |
-| `scanned` | Percent of each part covered by LiDAR trees |
+| `trees` | By trail number, plus `road`, a list with one text string for each part. One digit for each profile point: tree cover in tenths, 0 to 9 |
+| `steep` | The same layout. One digit for each profile point: the steepest class beside the trail, 0 to 5 |
+| `scanned` | By trail number, a list with one number for each part. Percent of each part covered by LiDAR trees |
 | `steps` | Class limits in degrees: 25, 30, 35, 40, 45 |
 | `places` | Peaks and other names: `[name, kind, x, y, height in feet]` |
 

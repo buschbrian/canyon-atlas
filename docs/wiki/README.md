@@ -6,6 +6,8 @@ The atlas is a folder of plain files that any web host can serve. It has no data
 
 ![The same slopes in Mill Creek Canyon on January 20, May 15, July 15 and October 3](images/trees-four-seasons.jpg)
 
+**New here? Start with the [visual guide](00-visual-guide.md).** It shows the whole project in pictures.
+
 Here for the trees? Go to [how the trees and seasons are drawn](25-trees-and-seasons.md).
 
 > **Before you start.** The code, this wiki and the starter scripts are free to reuse under the MIT License. The map data keeps its own terms. See [Licenses](19-licenses.md).
