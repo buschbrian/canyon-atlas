@@ -9,7 +9,8 @@ The MIT License on this repository covers only the City of Millcreek's own work.
 | USGS elevation, LiDAR, place names and historical topographic maps | `public/data.js`, `outdoors.js`, `relief.jpg`, `slope.png`, `trees.bin`, `grove.bin`, `canopy.webp`, `early.jpg`, `late.jpg` and the five scene files | U.S. Geological Survey |
 | LANDFIRE 2024 vegetation | `public/trees.bin`, `grove.bin`, `canopy.webp` | LANDFIRE |
 | Forest Service trails, boundaries, recreation sites and 2006 trail map | `public/data.js`, `print.jpg` | USDA Forest Service |
-| State of Utah roads, trails and city boundary | `public/data.js` | State of Utah |
+| State of Utah roads, trails and city boundary | `public/data.js`, `examples/huntsville/data.js` | Utah Geospatial Resource Center (UGRC), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Lines were selected, clipped and joined, and heights were added. [UGRC license and disclaimer](https://gis.utah.gov/documentation/policy/license/) |
+| Everything else in the Huntsville map | `examples/huntsville/` | Listed in its [sources page](examples/huntsville/Sources.html): U.S. Geological Survey, USDA Forest Service, LANDFIRE and Three.js, with OpenStreetMap used to check trail lines |
 | Salt Lake County trailheads | `public/data.js` | Salt Lake County |
 | Building models fitted to Salt Lake County and OpenStreetMap outlines | `public/route.js` | Salt Lake County, and OpenStreetMap under ODbL 1.0 |
 | City of Millcreek roof models and point classification | `public/wasatch.json`, `booth.json`, `route.js` | City of Millcreek |
