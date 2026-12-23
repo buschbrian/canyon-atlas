@@ -4,13 +4,19 @@ A 3D recreation map of Mill Creek Canyon near Millcreek, Utah, with a guide to b
 
 **This is a sandbox.** Try things, copy it, break it. [Open the Huntsville test map](https://buschbrian.github.io/canyon-atlas/) to see what the guide makes. It is not for trip planning.
 
+![The same slopes in Mill Creek Canyon on January 20, May 15, July 15 and October 3](docs/wiki/images/trees-four-seasons.jpg)
+
+The trees change with the date. **[See it all in the visual guide](docs/wiki/00-visual-guide.md)**, or read [how the trees are drawn](docs/wiki/25-trees-and-seasons.md).
+
 **Start with the [wiki](docs/wiki/README.md).** It is written for a GIS analyst. You do not need to know web development.
+
+**Using an AI agent?** [AGENTS.md](AGENTS.md) gives it the steps, checks and limits. [File formats](docs/wiki/26-file-formats.md) describes every data file.
 
 ## What is here
 
 | Folder | What it holds |
 |---|---|
-| `docs/wiki/` | The guide, in 24 numbered pages |
+| `docs/wiki/` | A visual guide and 26 numbered pages |
 | `starter/` | Four scripts that point a copy at your area |
 | `public/` | The Mill Creek Canyon map, as a working example |
 | `examples/huntsville/` | A second map, of Ogden Canyon and Huntsville, made with the guide |

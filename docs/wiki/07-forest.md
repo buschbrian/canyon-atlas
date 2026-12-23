@@ -58,7 +58,7 @@ In Colorado Springs, ponderosa pine is code 7054. It covers 12.8 percent of the 
 TYPES = {7054:CONIFER, 7050:CONIFER, 7059:WOODLAND, 7051:CONIFER, 7052:CONIFER, ...
 ```
 
-Keep the rest of the line. For forest types that don't fit, such as eastern hardwoods or palms, you would have to add a shape and colors in `public/forest.js`. We have not done that.
+Keep the rest of the line. For forest types that don't fit, such as eastern hardwoods or palms, see "Make it your own" on [page 25](25-trees-and-seasons.md). We have not done that.
 
 ### Step 3. Place the trees
 
@@ -84,7 +84,7 @@ to
 
 Say the same on your Sources page.
 
-Reload the map and compare it with an aerial photo.
+Reload the map and compare it with an aerial photo. To see how the trees are drawn, read [page 25](25-trees-and-seasons.md).
 
 ## Seasons (optional)
 
@@ -94,7 +94,7 @@ The starter script turns seasonal colors off, because leaf and snow dates in `pu
 2. Edit `leafYear`, `dryYear` and `snowYear`. The numbers are day of the year, and snow heights are in meters.
 3. In `public/app.js`, change `season:false` to `season:true`.
 
-Keep the text that says this is typical and not a snow report.
+Keep the text that says this is typical and not a snow report. [Page 25](25-trees-and-seasons.md) explains how the colors and snow work.
 
 ## Way B. LiDAR trees
 
