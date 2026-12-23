@@ -53,13 +53,15 @@ Millcreek's 1,541,519 trees come to 5.3 MB. Two choices keep the page quick:
 
 ![Four steps: relief picture, grass and canopy color, 3D trees, then snow](images/trees-layers.jpg)
 
-The terrain is a mesh with one picture stretched over it. Each time the date changes, `paintForest()` paints that picture again in this order:
+The terrain is a mesh with one picture stretched over it. When the date changes, `paint()` in `public/app.js` and `paintForest()` in `public/forest.js` paint that picture again in this order:
 
 1. **Relief.** `relief.jpg`, the shaded terrain from [page 5](05-terrain.md).
-2. **Dry grass.** A tan tint, stronger in late summer and winter, from `dryYear`.
+2. **Dry grass.** A tan tint from `dryYear`. It is strongest from late fall to early spring, nearly gone in May, and builds again through summer.
 3. **Snow**, if the date has any.
 4. **Canopy.** `canopy.webp` is a gray picture of the tree crowns. The browser multiplies it by the color of each tree group on that date. This is why a forest still looks full from far away, where only some of the trees are drawn.
 5. **A light dusting** over the canopy, if there is snow.
+
+The 3D trees then stand on top. The last panel shows a later date, so you can see the snow.
 
 ## 4. Draw the trees
 
@@ -81,9 +83,9 @@ The graphics card copies each shape many thousands of times in one go. This is c
 - lights it from the northwest, or from the real sun when **Sun and shade** is on
 - whitens the top if there is snow
 
-There are no image textures and no tree shadows. That is a large part of why it runs on a phone.
+There are no image textures, and trees cast no shadows. That keeps the work light for small screens.
 
-**It draws only what helps.** Zoomed out, it draws fewer and larger trees. Zoomed in, it draws all of them, up to 150,000 of each shape, or 45,000 on a small screen. During a flyover, trees near the camera are all drawn and far ones thin out to 5 percent.
+**It draws only what helps.** Zoomed out, it draws fewer and larger trees. Zoomed in, it draws all of them, up to 150,000 of each shape, or 45,000 on a small screen. During a flyover, trees near the camera are all drawn and far ones thin out to 5 percent. A small screen draws 40 percent as many.
 
 **Trails stay readable.** Trail lines are drawn last. They show through trees but not through ridges.
 
@@ -115,7 +117,13 @@ Each entry is a day of the year, a color and how full the leaves are, from 0 to 
 | Number of trees drawn | `budget` in `growMeshes()` | Test on an older phone |
 | Which vegetation codes belong to a group | `TYPES` in `tools/forest.py` | Run `python -B tools/forest.py pack` |
 
-The file has room for seven groups of trees, plus one for mixed stands, and all are in use. To add a new kind of tree, such as eastern hardwoods, reuse a group your area doesn't have and change its colors and its name in `forestKinds`.
+The file has room for seven groups of trees, plus one for mixed stands, and all are in use. To add a new kind of tree, reuse a group your area doesn't have:
+
+1. Pick one with the right shape. Groups 0, 1 and 5 are cones that stay one color. Groups 3, 4 and 6 are rounded and change with the date. Leave 2, aspen, alone if you can. It has a white trunk and also colors mixed stands.
+2. Change its colors in `leafYear`, or in `evergreen` for a cone, and its name in `forestKinds`.
+3. Point your vegetation codes at that group in `TYPES` and run `pack` again. `OTHER`, group 6, gets no trees from LANDFIRE, so use `MAPLE` or `OAK` for leafy trees.
+
+We have not tried this for eastern hardwoods. Palms would need a new shape in `treeShape()`.
 
 The starter script turns seasons off, because these dates describe the Wasatch Range. To turn them on, change `season:false` to `season:true` in `public/app.js`. Ask someone local to check the dates first.
 
@@ -130,6 +138,7 @@ The starter script turns seasons off, because these dates describe the Wasatch R
 | Slope angle colors | [8](08-route-planner.md) |
 | The road ride, with real LiDAR points | [9](09-lidar-road-ride.md) |
 | Roof models | [10](10-roofs.md) |
+| The exact contents of every data file | [26](26-file-formats.md) |
 
 ## Limits
 

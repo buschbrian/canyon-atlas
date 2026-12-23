@@ -49,6 +49,11 @@ Build them in that order. Each one is useful by itself, and each depends on the 
 | [23. Not verified](23-not-verified.md) | What we did not test | Read before you rely on a step |
 | [24. Starter scripts](24-starter-scripts.md) | What the four files in `starter/` do | Used in steps 5 to 8 |
 | [25. Trees and seasons](25-trees-and-seasons.md) | How the trees, fall colors and snow are drawn | Read after step 7 to change the look |
+| [26. File formats](26-file-formats.md) | The exact contents of every data file, with code to read the trees | Reference |
+
+## Working with an AI agent
+
+Point it at [`AGENTS.md`](../../AGENTS.md) in the top folder. It lists the steps, the check that proves each one worked, and what the agent must ask you instead of guessing. Trails, access rules and local dates still need a person who knows the place.
 
 ## How to read these pages
 

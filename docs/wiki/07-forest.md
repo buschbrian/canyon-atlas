@@ -58,7 +58,7 @@ In Colorado Springs, ponderosa pine is code 7054. It covers 12.8 percent of the 
 TYPES = {7054:CONIFER, 7050:CONIFER, 7059:WOODLAND, 7051:CONIFER, 7052:CONIFER, ...
 ```
 
-Keep the rest of the line. For forest types that don't fit, such as eastern hardwoods or palms, you would have to add a shape and colors in `public/forest.js`. We have not done that.
+Keep the rest of the line. For forest types that don't fit, such as eastern hardwoods or palms, see "Make it your own" on [page 25](25-trees-and-seasons.md). We have not done that.
 
 ### Step 3. Place the trees
 

@@ -10,11 +10,13 @@ The trees change with the date. [See how they are drawn](docs/wiki/25-trees-and-
 
 **Start with the [wiki](docs/wiki/README.md).** It is written for a GIS analyst. You do not need to know web development.
 
+**Using an AI agent?** [AGENTS.md](AGENTS.md) gives it the steps, checks and limits. [File formats](docs/wiki/26-file-formats.md) describes every data file.
+
 ## What is here
 
 | Folder | What it holds |
 |---|---|
-| `docs/wiki/` | The guide, in 25 numbered pages |
+| `docs/wiki/` | The guide, in 26 numbered pages |
 | `starter/` | Four scripts that point a copy at your area |
 | `public/` | The Mill Creek Canyon map, as a working example |
 | `examples/huntsville/` | A second map, of Ogden Canyon and Huntsville, made with the guide |
