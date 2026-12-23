@@ -2,6 +2,8 @@
 
 A 3D recreation map of Mill Creek Canyon near Millcreek, Utah, with a guide to building one for your own canyon, park or trail system.
 
+**This is a sandbox.** Try things, copy it, break it. [Open the Huntsville test map](https://buschbrian.github.io/canyon-atlas/) to see what the guide makes. It is not for trip planning.
+
 **Start with the [wiki](docs/wiki/README.md).** It is written for a GIS analyst. You do not need to know web development.
 
 ## What is here
@@ -11,6 +13,7 @@ A 3D recreation map of Mill Creek Canyon near Millcreek, Utah, with a guide to b
 | `docs/wiki/` | The guide, in 24 numbered pages |
 | `starter/` | Four scripts that point a copy at your area |
 | `public/` | The Mill Creek Canyon map, as a working example |
+| `examples/huntsville/` | A second map, of Ogden Canyon and Huntsville, made with the guide |
 | `tools/`, `tests/` | The scripts that build and check the map data |
 | `docs/lidar-build-notes.md` | Detailed notes on Millcreek's LiDAR builds |
 
@@ -31,7 +34,7 @@ Open <http://127.0.0.1:8765/>.
 
 - The avalanche danger rating is off. avalanche.org asks for permission before its data feed is used.
 - The road LiDAR files are not included, so the full ride along the road does not load. Five sample scenes are included.
-- Release and storage addresses are examples. Nothing deploys until you set your own.
+- Release and storage addresses are examples. Millcreek's deploy steps stay off until you set your own. Only the Huntsville map is published from here.
 - The example page still links to the City's public map and privacy page. The starter script removes both.
 
 ## License
