@@ -69,10 +69,12 @@ Snow lasts longer on slopes that face away from the sun. These are typical dates
 
 The computer does its part of a first map in under a minute. **Checking the trails and rules takes people much longer.** [Cost and effort](01-cost-and-effort.md)
 
-```mermaid
-flowchart LR
-  A[Choose a<br>20 x 10 km area] --> B[Download<br>elevation and trails] --> C[Run the<br>starter scripts] --> D[Check every trail<br>with someone local] --> E[Add trees<br>and seasons] --> F[Test and<br>publish]
-```
+1. [Choose an area](02-choose-your-area.md) of about 20 x 10 km.
+2. [Download](03-find-your-data.md) elevation and trails.
+3. [Run the starter scripts](24-starter-scripts.md).
+4. Check every trail with someone local.
+5. [Add trees](07-forest.md) and [seasons](25-trees-and-seasons.md).
+6. [Test](16-testing.md) and [publish](17-hosting-and-releases.md).
 
 Ready? [Start with page 1](01-cost-and-effort.md), or [see all the pages](README.md).
 
