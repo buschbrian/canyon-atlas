@@ -533,7 +533,7 @@ function selectable(k,r){
 const mesh=new Uint16Array(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer)
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),closest=26
 let w,h,zoom=1,angle=-.135,tilt=true,x0=10000,y0=5000,factor,selected='',place=null,tab='Plan',era='relief',opacity=.88,query='',renderer,scene,cam,texture,land,skirt,frame=0
-const visible={bst:true,access:false,osm:false,roads:true,streams:true,trails:true,places:true,sites:false,forest:false,wilderness:false,cities:false,watershed:false,winter:false,trees:true,season:false,sun:false,slope:false}
+const visible={bst:true,access:false,osm:false,roads:true,streams:true,trails:true,places:true,sites:false,forest:false,wilderness:false,cities:false,watershed:false,winter:false,trees:true,season:true,sun:false,slope:false}
 const layers=[
  ['roads','Road','#d1a049',''],
  ['trails','Trails','#164e46','See Sources for the agency and date.'],

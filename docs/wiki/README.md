@@ -4,6 +4,10 @@ This wiki shows how to build a 3D recreation map like the Mill Creek Canyon atla
 
 The atlas is a folder of plain files that any web host can serve. It has no database, no server program and no build step. Python scripts turn public GIS data into those files, and the browser draws the map.
 
+![The same slopes in Mill Creek Canyon on January 20, May 15, July 15 and October 3](images/trees-four-seasons.jpg)
+
+Here for the trees? Go to [how the trees and seasons are drawn](25-trees-and-seasons.md).
+
 > **Before you start.** The code, this wiki and the starter scripts are free to reuse under the MIT License. The map data keeps its own terms. See [Licenses](19-licenses.md).
 
 ## What you can build
@@ -44,6 +48,7 @@ Build them in that order. Each one is useful by itself, and each depends on the 
 | [22. Swap list](22-swap-list.md) | Every Millcreek-specific value and where it lives | Reference |
 | [23. Not verified](23-not-verified.md) | What we did not test | Read before you rely on a step |
 | [24. Starter scripts](24-starter-scripts.md) | What the four files in `starter/` do | Used in steps 5 to 8 |
+| [25. Trees and seasons](25-trees-and-seasons.md) | How the trees, fall colors and snow are drawn | Read after step 7 to change the look |
 
 ## How to read these pages
 

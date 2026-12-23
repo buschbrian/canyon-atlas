@@ -11,6 +11,7 @@ What we did not test, or could not confirm. If you try one of these, add what yo
 | A low or coastal area | The test area is between 1,799 and 4,304 m. The starter path has no lower limit above sea level, but we did not try one | [5](05-terrain.md) |
 | Zones other than 12 and 13 | The formula covers UTM zones 4 to 19. We checked positions against pyproj in 12 and 13 | [2](02-choose-your-area.md) |
 | An entrance at the east end, for the LiDAR ride | The same change worked in the route planner. We did not run it in `canyon.py` | 9 |
+| Leaf, grass and snow dates near Huntsville | The sandbox uses the Mill Creek dates | [25](25-trees-and-seasons.md) |
 | Routes from a road to a trail in the test areas | No trail near Colorado Springs met the road line, and most near Huntsville did not. Trail to trail routes worked. Road routes work in Millcreek | [8](08-route-planner.md) |
 | The `conda` command | Millcreek uses another Python setup | [4](04-setup.md) |
 | Windows | Everything ran on a Mac. WSL should work | 4 |

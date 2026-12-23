@@ -9,6 +9,7 @@ It is not an official map. Nobody has checked the trails, parking or rules on th
 ## What works
 
 - The 3D terrain, trails, trailheads, trees and slope layer
+- Leaf, grass and snow colors that follow the date. The dates come from Mill Creek Canyon and have not been checked here. [How it works](../../docs/wiki/25-trees-and-seasons.md)
 - National Weather Service forecasts and alerts
 - The route planner, from trail to trail. Most trails here do not connect to the road in the source data, so most routes from the road do not work
 - Saving the map for offline use

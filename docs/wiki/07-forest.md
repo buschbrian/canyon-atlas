@@ -84,7 +84,7 @@ to
 
 Say the same on your Sources page.
 
-Reload the map and compare it with an aerial photo.
+Reload the map and compare it with an aerial photo. To see how the trees are drawn, read [page 25](25-trees-and-seasons.md).
 
 ## Seasons (optional)
 
@@ -94,7 +94,7 @@ The starter script turns seasonal colors off, because leaf and snow dates in `pu
 2. Edit `leafYear`, `dryYear` and `snowYear`. The numbers are day of the year, and snow heights are in meters.
 3. In `public/app.js`, change `season:false` to `season:true`.
 
-Keep the text that says this is typical and not a snow report.
+Keep the text that says this is typical and not a snow report. [Page 25](25-trees-and-seasons.md) explains how the colors and snow work.
 
 ## Way B. LiDAR trees
 
