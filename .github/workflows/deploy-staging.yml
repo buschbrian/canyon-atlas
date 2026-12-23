@@ -1,0 +1,52 @@
+# Every merge to main is checked and published to staging. There is no build, so the commit is the release.
+# Nothing runs until you set the repository variable STAGING_URL, with no slash at the end.
+# promote-production.yml publishes the same commit to production.
+name: Deploy canyon atlas to staging
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: canyon-staging
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.STAGING_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check the public edition
+        run: node tests/check.mjs
+      # The site reads the road LiDAR from City storage. Stop here if this release's files are not there.
+      - name: Check the road files
+        env:
+          ORIGIN: ${{ vars.STAGING_URL }}
+        run: node tests/live.mjs --road
+      - name: Publish static files
+        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_STAGING }}
+          action: upload
+          production_branch: main
+          app_location: public
+          output_location: ""
+          skip_app_build: true
+          skip_api_build: true
+      - name: Compare staging with this commit
+        # Azure can take a few minutes to serve a new release.
+        run: |
+          for try in 1 2 3 4 5 6 7 8; do
+            node tests/live.mjs --site ${{ vars.STAGING_URL }} && exit 0
+            sleep 30
+          done
+          exit 1
+      - run: echo "::notice::To release this version, run promote-production.yml with ${{ github.sha }}."

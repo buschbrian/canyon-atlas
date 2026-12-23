@@ -1,0 +1,16 @@
+.DS_Store
+.env*
+TASKS.md
+node_modules/
+*.pdf
+*.blend*
+*.tif
+*.geojson
+*.csv
+*.zip
+*.pbf
+*.laz
+*.las
+
+.lidar/
+work/

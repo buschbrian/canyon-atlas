@@ -1,0 +1,23 @@
+# Separate from the monitor, so a run that is cut off or never gets a runner is still reported.
+name: Live monitor tracking
+on:
+  workflow_run:
+    workflows: [Live monitor]
+    types: [completed]
+permissions:
+  issues: write
+jobs:
+  track:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          title="Live monitor needs attention"
+          body="A feed, county page, road file or review date needs a look. The run log names it: $RUN_URL"
+          open=$(gh issue list --search "in:title \"$title\"" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

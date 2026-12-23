@@ -1,0 +1,12 @@
+# Actions are pinned to commits. Dependabot proposes updates and keeps the version comments accurate.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Denver
+    commit-message:
+      prefix: "ci"

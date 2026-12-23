@@ -1,0 +1,43 @@
+# Canyon recreation atlas
+
+A 3D recreation map of Mill Creek Canyon near Millcreek, Utah, with a guide to building one for your own canyon, park or trail system.
+
+**Start with the [wiki](docs/wiki/README.md).** It is written for a GIS analyst. You do not need to know web development.
+
+## What is here
+
+| Folder | What it holds |
+|---|---|
+| `docs/wiki/` | The guide, in 24 numbered pages |
+| `starter/` | Four scripts that point a copy at your area |
+| `public/` | The Mill Creek Canyon map, as a working example |
+| `tools/`, `tests/` | The scripts that build and check the map data |
+| `docs/lidar-build-notes.md` | Detailed notes on Millcreek's LiDAR builds |
+
+## See the example
+
+You need Node.js 22 or newer and Python 3.
+
+```sh
+node tests/check.mjs
+python3 -m http.server 8765 --bind 127.0.0.1 --directory public
+```
+
+Open <http://127.0.0.1:8765/>.
+
+**Do not publish the Mill Creek Canyon map as it is.** Its closures, fees and dog and bicycle rules were checked on the date shown in the map and go out of date. Visitors to the canyon should use the City's own site.
+
+## What differs from Millcreek's site
+
+- The avalanche danger rating is off. avalanche.org asks for permission before its data feed is used.
+- The road LiDAR files are not included, so the full ride along the road does not load. Five sample scenes are included.
+- Release and storage addresses are examples. Nothing deploys until you set your own.
+- The example page still links to the City's public map and privacy page. The starter script removes both.
+
+## License
+
+The code, the wiki and the starter scripts are under the [MIT License](LICENSE). Data, Three.js and the City's name and logo are not covered. See [NOTICE](NOTICE.md).
+
+## Support
+
+Shared as is. The City of Millcreek can't promise help, updates or fixes.

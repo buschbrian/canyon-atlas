@@ -1,0 +1,25 @@
+// First-map check from the atlas wiki. It stands in for tests/check.mjs until you have adapted that file.
+import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
+import vm from 'node:vm'
+
+const files = readdirSync('public'), read = f => readFileSync('public/'+f,'utf8')
+for (const f of files.filter(f => f.endsWith('.js')&&!f.startsWith('three'))) new vm.Script(read(f),{filename:f})
+const {D,raw,O,offline} = vm.runInNewContext(read('data.js')+'\n'+read('outdoors.js')+'\n'+read('flight.js').match(/const offlineFiles=\[[^\]]+\]/)[0]+
+  '\n;({D,raw,O,offline:offlineFiles})',{atob})
+assert.equal(raw.length,801*401*2,'terrain mesh size')
+for (const f of offline) assert(f==='./'||files.includes(f),'offline list names a missing file: '+f)
+let samples = 0
+for (const [key,r] of Object.entries(D.routes)) {
+  assert(r.name&&r.osm>=0&&r.osm<=100&&r.lines.length===r.profiles.length,key)
+  for (const {points,length} of r.profiles) {
+    assert(points.length>1&&length/(points.length-1)<10.01,key+' sample spacing')
+    for (const [x,y,z] of points) assert(x>=0&&x<=20000&&y>=0&&y<=10000&&z>-400&&z<15000,key+' is off the map')
+    samples += points.length
+  }
+}
+for (const p of D.places) {
+  assert(p[2]>=0&&p[2]<=20000&&p[3]>=0&&p[3]<=10000,p[0]+' is off the map')
+  if (p[1]==='PARKING') for (const key of p[7].split(' ').filter(Boolean)) assert(D.routes[key],p[0]+' names an unknown trail '+key)
+}
+console.log('First map passed: '+Object.keys(D.routes).length+' trails, '+samples+' profile samples, '+D.places.length+' places, '+O.joins.length+' trail joins.')
