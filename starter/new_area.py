@@ -179,7 +179,9 @@ edit("tools/forest.py", "WEST, TOP = 431000, 4510000", f"WEST, TOP = {WEST}, {TO
 edit("tools/forest.py", "== 26912 and src.res == (25, 25) and src.bounds.left == 430900 and src.bounds.top == 4510100",
      f"== {EPSG} and src.res == (25, 25) and src.bounds.left == WEST-100 and src.bounds.top == TOP+100")
 edit("tools/outdoors.py", "WEST, TOP = 431000, 4510000", f"WEST, TOP = {WEST}, {TOP}")
-edit("tools/outdoors.py", re.compile(r"NAMES = \[.*?\]\n", re.S), "NAMES = []   # (\"Name\", \"peak\", x, y) in atlas meters\n")
+edit("tools/outdoors.py", "import argparse\n", "import argparse\nimport csv\n")
+edit("tools/outdoors.py", re.compile(r"# USGS Geographic Names.*?\nNAMES = \[.*?\]\n", re.S),
+     '# Labels from work/names.csv, in meters from the northwest corner.\nNAMES = [(r["name"], r["kind"], int(r["x"]), int(r["y"])) for r in csv.DictReader(open("work/names.csv"))] if Path("work/names.csv").exists() else []\n')
 edit("tools/outdoors.py", re.compile(r"def elevation\(folder\):.*?return total, high\n", re.S), '''def elevation(folder):
     """The prepared 5 m grid. Peak heights then come from 5 m cells, not from the highest meter."""
     with rasterio.open(folder/"dem5.tif") as src:

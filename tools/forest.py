@@ -200,11 +200,11 @@ def landfire(name):
 
 
 def mixes(evt):
-    """Wooded cells, a type for every cell, each type's running group shares, and a group for every cell."""
+    """Wooded cells, a type for every cell, each type's running group shares, a group for every cell and the cover of leafy shrubs."""
     rows = list(csv.DictReader(MIXES.open()))
-    types = np.full(evt.shape, -1)
+    types, low = np.full(evt.shape, -1), np.full(evt.shape, -1)
     for n, r in enumerate(rows):
-        types[evt == int(r["code"])] = n
+        (low if r.get("plant") == "shrub" else types)[evt == int(r["code"])] = n
     wooded = types >= 0
     assert wooded.any(), "No wooded type in this window"
     types = spread(types, -1)
@@ -219,19 +219,23 @@ def mixes(evt):
     even = (noise.reshape(7, -1).argsort(1).argsort(1)+.5).reshape(noise.shape)/evt.size
     with np.errstate(divide="ignore"):
         kind = (np.log(shares[types]).transpose(2, 0, 1)-np.log(-np.log(even))).argmax(0).astype(np.uint8)
-    return wooded, types, shares.cumsum(1), kind
+    shrub = np.zeros(evt.shape)
+    if (low >= 0).any():   # LANDFIRE's cover codes from 210 to 279 are shrubs, 10 to 79 percent.
+        shrub = np.where(low >= 0, np.clip(landfire("EVC").astype(float)-200, 0, 79)/100, 0)
+    return wooded, types, shares.cumsum(1), kind, np.where(low >= 0, shares[low].argmax(-1), kind).astype(np.uint8), shrub
 
 
 def pack():
     evt, cc, ch = (landfire(n).astype(float) for n in ["EVT", "CC", "CH"])
     if MIXES.exists():
-        stands, types, running, kind = mixes(evt)
+        stands, types, running, kind, ground, shrub = mixes(evt)
     else:
         kind = np.full(evt.shape, 255, dtype=np.uint8)
         for code, group in TYPES.items():
             kind[evt == code] = group
         stands = (kind != 255) & (kind != OTHER)
-        kind = spread(kind, 255)
+        ground = kind = spread(kind, 255)
+        shrub = np.zeros(evt.shape)
     cover = np.zeros((2000, 4000), dtype="f4")
     height = np.zeros_like(cover)
     scanned = np.zeros(cover.shape, dtype=bool)
@@ -291,13 +295,14 @@ def pack():
     # The first trees of every chunk load with the page. The rest load when someone zooms in.
     start = np.cumsum(counts)-counts
     first = np.arange(len(t))-start[row*COLS+col] < (counts*BASE+99)[row*COLS+col]//100
-    head = np.asarray([len(t), len(measured), COLS, ROWS, BASE], "<u4").tobytes()+counts.tobytes()+kind.tobytes()
+    head = np.asarray([len(t), len(measured), COLS, ROWS, BASE], "<u4").tobytes()+counts.tobytes()+ground.tobytes()
     Path("public/trees.bin").write_bytes(gzip.compress(head+planes(first), 9, mtime=0))
     Path("public/grove.bin").write_bytes(gzip.compress(planes(~first), 9, mtime=0))
     # Gray crown shading, with cover as transparency. Light comes from the northwest like the relief.
     g = np.gradient(np.minimum(height, 24))
     shade = np.clip(150-(-g[1]-g[0])*16+(height-6)*1.5, 40, 255).astype(np.uint8)
-    alpha = np.clip(cover*300-12, 0, 235).astype(np.uint8)
+    tint = np.where(fill, np.maximum(cover, soft(up(shrub))), cover)   # Shrubs show as color on the ground.
+    alpha = np.clip(tint*300-12, 0, 235).astype(np.uint8)
     Image.fromarray(np.dstack([shade]*3+[alpha]), "RGBA").save("public/canopy.webp", quality=62, alpha_quality=55, method=6)
     np.save(OUT/"cover.npy", cover)
     np.save(OUT/"scanned.npy", scanned)

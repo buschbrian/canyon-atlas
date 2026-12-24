@@ -69,7 +69,7 @@ To fill one, add it to the `D` dictionary in `starter/make_base.py`, add its lin
 | Value | Where | How to swap |
 |---|---|---|
 | Forecast office `SLC` and three points | `loadWeather`, `pointsWX` in `public/app.js` | `starter/weather.py`, [page 11](11-live-feeds.md) |
-| Snow stations `1321:UT:SNTL`, `628:UT:SNTL` | `snowStations` in `public/conditions.js` | Page 11 |
+| Snow stations `1321:UT:SNTL`, `628:UT:SNTL` | `snowStations` in `public/conditions.js` | `starter/snow.py`, page 11 |
 | Avalanche center `UAC`, zone `Salt Lake` | `dangerRating`, `loadWinter` in `public/conditions.js` | Page 11, with permission |
 | Forest Service `MILLCREEK CANYON` | `loadWinter` in `public/conditions.js` | Page 11 |
 

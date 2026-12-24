@@ -1,7 +1,8 @@
-"""Turn on National Weather Service forecasts for up to three of your places. Works in every state.
+"""Turn on National Weather Service forecasts for up to three places. Works in every state.
 
-Starter script from the atlas wiki, in docs/wiki/. Run it after new_area.py, with names from places.csv:
-python starter/weather.py "Lower lot" "Upper trailhead"
+Starter script from the atlas wiki, in docs/wiki/. Run it after new_area.py, with names from places.csv,
+or from names.csv for a peak. Text after = is a shorter label for the button:
+python starter/weather.py "Lower lot" "Big Peak=High crest"
 """
 from pathlib import Path
 import csv
@@ -10,21 +11,25 @@ import re
 import sys
 import urllib.request
 
-from area import TOP, WEST, to_grid
+from area import TOP, WEST, to_grid, to_degrees
 
 APP, PAGE, HOST = Path("public/app.js"), Path("public/index.html"), Path("public/staticwebapp.config.json")
 SERVICE = "https://api.weather.gov"
-known = {r["name"]:r for r in csv.DictReader(open("work/places.csv"))}
-names = sys.argv[1:]
+known = {}
+if Path("work/names.csv").exists():
+    for r in csv.DictReader(open("work/names.csv")):
+        known[r["name"]] = to_degrees.transform(WEST+float(r["x"]), TOP-float(r["y"]))
+known |= {r["name"]:(float(r["lon"]), float(r["lat"])) for r in csv.DictReader(open("work/places.csv"))}
+names = [n.partition("=") for n in sys.argv[1:]]
 assert 1 <= len(names) <= 3, "Give one to three place names, each in quotes"
 points = []
-for name in names:
-    assert name in known, f"{name!r} is not in work/places.csv. It has: {', '.join(known)}"
-    lon, lat = float(known[name]["lon"]), float(known[name]["lat"])
+for name, _, label in names:
+    assert name in known, f"{name!r} is not in work/places.csv or work/names.csv. They have: {', '.join(known)}"
+    lon, lat = known[name]
     request = urllib.request.Request(f"{SERVICE}/points/{lat:.4f},{lon:.4f}", headers={"User-Agent":"atlas-builder"})
     grid = json.load(urllib.request.urlopen(request, timeout=30))["properties"]
     x, y = to_grid.transform(lon, lat)
-    point = {"name":name, "label":name, "grid":f"{grid['gridId']}/{grid['gridX']},{grid['gridY']}", "lat":round(lat, 4), "lon":round(lon, 4),
+    point = {"name":name, "label":label or name, "grid":f"{grid['gridId']}/{grid['gridX']},{grid['gridY']}", "lat":round(lat, 4), "lon":round(lon, 4),
              "x":round(x-WEST), "y":round(TOP-y)}
     points.append(" "+json.dumps(point, ensure_ascii=False))
     print(f"{name}: forecast office {grid['gridId']}, grid {grid['gridX']},{grid['gridY']}")

@@ -55,10 +55,12 @@ Restart the preview and open **Plan → Build a route**. Tap a start and a desti
 
 ## Peak names (optional)
 
-`NAMES` in `tools/outdoors.py` is empty after the starter script. Add labels in atlas meters, measured from the northwest corner:
+`osm.py` puts the highest peaks in `work/names.csv`, 12 at most. Edit that file to add or remove labels, then run `outdoors.py` again. Positions are in meters from the northwest corner:
 
-```python
-NAMES = [("Example Peak", "peak", 4827, 3488), ("Example Pass", "pass", 10024, 5488)]
+```text
+name,kind,x,y
+Example Peak,peak,4827,3488
+Example Pass,pass,10024,5488
 ```
 
 Kinds are `peak`, `pass`, `lake`, `basin` and `spring`. The [USGS names service](https://www.usgs.gov/us-board-on-geographic-names) has official names. After the starter change, peak heights come from 5 m cells and can read a little low.

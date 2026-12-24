@@ -27,8 +27,10 @@ This works anywhere in the United States. It uses the National Weather Service, 
 Name up to three places from your `places.csv`, such as the entrance, the middle and the top:
 
 ```sh
-python starter/weather.py "Lower lot" "Upper trailhead"
+python starter/weather.py "Lower lot" "Big Peak=High crest"
 ```
+
+A peak from `work/names.csv` works too. Text after `=` is a shorter name for the button.
 
 It looks up the forecast office and grid square for each place, fills in `pointsWX` in `public/app.js`, shows the Weather tab and allows the address in `public/staticwebapp.config.json`. Reload and open the Weather tab. The local preview does not use the address list, so test again on your host.
 
@@ -36,23 +38,21 @@ The Weather Service can move its grid. If a forecast looks wrong or stops, run t
 
 ## Turn on snow stations
 
-**Only for the western United States and Alaska.** Millcreek reads two SNOTEL stations from the Natural Resources Conservation Service. This lists every station in a state:
+**Only for the western United States and Alaska.** SNOTEL stations from the Natural Resources Conservation Service report snow depth every hour. Run this after `weather.py`:
 
 ```sh
-curl -s 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/stations?stationTriplets=*:CO:SNTL' \
-  | python3 -c 'import json,sys
-for s in json.load(sys.stdin): print(s["stationTriplet"], s["name"], s["elevation"], s["latitude"], s["longitude"])'
+python starter/snow.py
 ```
 
-To turn it on:
+It finds the one or two nearest stations, up to about 9 miles outside your window, and adds "Snow on the ground now" to the Weather tab. To choose your own, up to three, name them:
 
-1. In `public/conditions.js`, put your two stations in `snowStations`. The code expects exactly two.
-2. Change the words `Snow at 6,960 ft · 8,940 ft` in the same file.
-3. In `loadWinter()`, delete the line that says only `return`, and **delete the Forest Service request** unless you have set it up too.
-4. Copy the snow section from the original `weatherPanel()` in `public/app.js`, and add your station page to `links` in `public/access.js`.
-5. Add `https://wcc.sc.egov.usda.gov` to `connect-src`.
+```sh
+python starter/snow.py 427:MT:SNTL
+```
 
-Station times stay on Pacific standard time all year. The code already handles that.
+If no station is close, it says so and changes nothing. **One station measures one spot.** Say how high it is, and don't call it the depth on a trail.
+
+Station times stay on Pacific standard time all year, or Alaska's in Alaska. The script handles that.
 
 ## Avalanche danger: ask first
 

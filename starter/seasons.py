@@ -105,7 +105,7 @@ PHASES = ["Greenup", "MidGreenup", "Maturity", "Senescence", "MidGreendown", "Do
 
 
 def leaf_record(leafy):
-    """Typical day of the year for each phase, over the cells where most trees drop their leaves."""
+    """Typical day of the year for each phase, over the cells where most trees and shrubs drop their leaves."""
     middle = to_degrees.transform(WEST+10000, TOP-5000)
 
     def ask(phase):
@@ -193,7 +193,7 @@ def plain_date(day):
 
 if __name__ == "__main__":
     table, looks, area, _ = trees.load()
-    names = trees.dress(looks, area)
+    names = trees.dress(looks, table)
     stays = [k for k in range(7) if k not in map(int, re.findall(r"^ (\d):\[", Path("public/forest.js").read_text(), re.M))]
 
     # What grows in each 200 m cell, how high it is and which way it faces.
@@ -204,8 +204,12 @@ if __name__ == "__main__":
     for r in table:
         share += np.array([float(r[g])/100 for g in trees.GROUPS])[:, None, None]*square(evt == int(r["code"]))
     leafy = share.sum(0)-share[stays].sum(0)
-    lands = [int(r["VALUE"]) for r in csv.DictReader(open(trees.MAPS/"LF2024_EVT.csv", encoding="utf-8-sig")) if r["EVT_LF"] in ("Herb", "Shrub", "Sparse", "Agriculture")]
-    open_ground = (square(np.isin(evt, lands)) > .75) & (share.sum(0) < .15)
+    lands = [int(r["VALUE"]) for r in csv.DictReader(open(trees.MAPS/"LF2024_EVT.csv", encoding="utf-8-sig")) if r["EVT_LF"] in ("Herb", "Agriculture")]
+    # Bare rock and brush say little about grass, so they count only where there is hardly any grass.
+    open_ground = (square(np.isin(evt, lands)) > .6) & (share.sum(0) < .15)
+    if open_ground.sum() < 40:
+        lands += [int(r["VALUE"]) for r in csv.DictReader(open(trees.MAPS/"LF2024_EVT.csv", encoding="utf-8-sig")) if r["EVT_LF"] in ("Shrub", "Sparse") and not trees.brush(r)]
+        open_ground = (square(np.isin(evt, lands)) > .75) & (share.sum(0) < .15)
     z = rasterio.open("work/dem5.tif").read(1).reshape(ROWS, CELL//5, COLS, CELL//5).mean((1, 3))
     south, east = np.gradient(z, CELL)
     steep = np.hypot(south, east)
@@ -220,7 +224,7 @@ if __name__ == "__main__":
         found["leaves"] = dates.tolist()
         print(f"Leaves, from {count} cells of 500 m, {years[0]} to {years[-1]}: out by {plain_date(dates[1])}, half gone by {plain_date(dates[4])}, bare by {plain_date(dates[5])}")
     else:
-        print("Too few trees here drop their leaves, so the leaf dates stay as they were")
+        print("Too few plants here drop their leaves, so the leaf dates stay as they were")
 
     days, cells = pictures()
     print(len(days), "pictures clear enough to use")
@@ -240,7 +244,7 @@ if __name__ == "__main__":
     for d, a, b in found["snowYear"][1:-1:2]:
         print(f"  {plain_date(d):13} {a:5} {b:5}")
     trees.SEASONS.write_text(json.dumps(found))
-    trees.dress(looks, area)
+    trees.dress(looks, table)
     page = Path("public/app.js")
     text = page.read_text().replace("season:false", "season:true")
     most = max((g for k, g in enumerate(trees.GROUPS) if k not in stays), key=area.get)

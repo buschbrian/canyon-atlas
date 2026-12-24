@@ -19,7 +19,7 @@ Way A gives a believable forest, not a measured one. Millcreek uses B near the c
 python -B starter/trees.py
 ```
 
-It downloads three LANDFIRE maps for your window: vegetation type, canopy cover and canopy height. Then it lists every kind of forest it found and how it plans to draw each one. LANDFIRE covers all 50 states and Puerto Rico. Here is part of the New Hampshire test:
+It downloads four LANDFIRE maps for your window: vegetation type, canopy cover, canopy height and plant cover. Then it lists every kind of forest it found and how it plans to draw each one. LANDFIRE covers all 50 states and Puerto Rico. Here is part of the New Hampshire test:
 
 ```text
  39.2%  7302  Laurentian-Acadian Northern Hardwoods Forest     aspen 20, maple 50, leafy 30
@@ -43,6 +43,8 @@ The plan is a set of rules that read LANDFIRE's names, not a survey. **Someone w
 | `leafy` | Gold in fall: beech, cottonwood, tulip tree and the rest |
 
 Two kinds of tree borrow a column where they cover more ground than its usual trees. Larch and bald cypress, which turn gold and drop their needles, use `small`. Live oak and tropical trees, which are leafy and stay green, use `oak` or `leafy`, whichever your area has less of. The last lines the script prints say how each column is drawn. Where they cover less, they are drawn as conifers, and a note says so. A share you type in by hand gets the look that column already has.
+
+**Shrubs.** Brush that drops its leaves gets rows too, marked `shrub` in the `plant` column. It shows as color on the ground and turns with the leaves. It is never drawn as trees. If the color looks wrong, change the group, or delete the row to leave the ground plain. Most brush uses `maple`, and Gambel oak uses `oak`. The script adds no shrub rows in Hawaii, Puerto Rico or south of 34° north, where most brush keeps its leaves.
 
 Then run `trees.py` again. It keeps your edits and updates the names and colors in `public/forest.js`.
 
@@ -78,7 +80,7 @@ We compared the best color day with travel and foliage guides in three places, a
 
 What it can't see:
 
-- **Snow under evergreens.** Trees hide it, and shaded forest keeps snow longer than open ground. In Montana the satellite season came out about two weeks shorter than the snow station's.
+- **Snow under evergreens.** Trees hide it, and shaded forest keeps snow longer than open ground. In Montana the satellite season came out about two weeks shorter than the snow station's. In the West, `starter/snow.py` can show the [live snow depth](11-live-feeds.md#turn-on-snow-stations) beside it.
 - **Leaves where few trees drop them.** It says so and leaves the dates alone.
 - **This year.** These are typical dates. Keep the text on the map that says it is not a snow report.
 

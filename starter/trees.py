@@ -1,7 +1,7 @@
 """Decide what the trees look like in your area, from LANDFIRE's list of vegetation types.
 
 Starter script from the atlas wiki, in docs/wiki/. Run it after new_area.py.
-It downloads three LANDFIRE maps, suggests a mix of tree groups for each wooded type in the window and
+It downloads four LANDFIRE maps, suggests a mix of tree groups for each wooded type in the window and
 writes work/tree_groups.csv. Correct that file, then run this again. It keeps your edits and
 updates the group names and colors in public/forest.js.
 """
@@ -106,6 +106,17 @@ def mix(row):
     return {g:s for g, s in out.items() if s > 0}
 
 
+def brush(row):
+    """The group whose fall color fits these shrubs, or None. Shrubs color the ground. They are never drawn as trees."""
+    name = row["EVT_NAME"]
+    if row["EVT_LF"] != "Shrub" or REGION in ("HI", "PRVI") or BBOX[3] < 34:
+        return None
+    if has("gambel oak", name):
+        return "oak"
+    if has("deciduous shrubland|lower montane-foothill shrubland|avalanche|north pacific montane shrubland|birch|alder|willow|lichen tundra|shrub-tussock|heath outcrop|shrub bald", name) and row["EVT_PHYS"] == "Shrubland":
+        return "maple"
+
+
 def download(url, path):
     if path.exists():
         return
@@ -141,7 +152,11 @@ def suggest(share, names):
         for g, s in shares.items():
             whole[moved.get(g, g)] += round(100*s)
         whole[max(whole, key=whole.get)] += 100-sum(whole.values())
-        table.append({"code":code, "percent":f"{percent:.2f}", "name":name, **whole})
+        table.append({"code":code, "percent":f"{percent:.2f}", "name":name, "plant":"tree", **whole})
+    for code, percent in share.items():
+        if code in names and (group := brush(names[code])):
+            table.append({"code":code, "percent":f"{percent:.2f}", "name":names[code]["EVT_NAME"].strip(), "plant":"shrub",
+                          **dict.fromkeys(GROUPS, 0), moved.get(group, group):100})
     return table, looks
 
 
@@ -158,12 +173,15 @@ def leaf_rows(group, dates):
     return f" {group}:["+",".join(out)+"]"
 
 
-def dress(looks, area):
+def dress(looks, table):
     """Group names, colors and dates in public/forest.js."""
+    shrubs, maples = (sum(float(r["percent"])*float(r["maple"]) for r in table if (r.get("plant") == "shrub") == low) for low in (True, False))
     path = Path("public/forest.js")
     text = path.read_text()
     names = ["Pine and hemlock" if EAST else "Mixed conifer", "Spruce and fir", "Aspen and birch" if EAST or REGION == "AK" else "Aspen",
              "Maple", "Oak", "Juniper and pinyon", "Other leafy trees"]
+    if shrubs > maples:
+        names[3] = "Maple and leafy shrubs" if maples else "Leafy shrubs"
     green = {0:"#35614a", 1:"#2b564d", 5:"#5d7352"}
     for slot, look in looks.items():
         k = GROUPS.index(slot)
@@ -193,7 +211,7 @@ def load():
     """The LANDFIRE maps, the table of groups and the looks they need."""
     MAPS.mkdir(parents=True, exist_ok=True)
     TABLE.parent.mkdir(exist_ok=True)
-    for layer in ("EVT", "CC", "CH"):
+    for layer in ("EVT", "CC", "CH", "EVC"):
         query = {"bbox":f"{WEST-100},{TOP-10100},{WEST+20100},{TOP+100}", "bboxSR":EPSG, "imageSR":EPSG, "size":"808,408", "format":"tiff",
                  "pixelType":"S16", "interpolation":"RSP_NearestNeighbor", "f":"image"}
         download(f"https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2024/LF2024_{layer}_{REGION}/ImageServer/exportImage?"+urllib.parse.urlencode(query), MAPS/(layer+".tif"))
@@ -209,7 +227,7 @@ def load():
         table = list(csv.DictReader(open(TABLE)))
     else:
         with open(TABLE, "w", newline="") as fp:
-            out = csv.DictWriter(fp, ["code", "percent", "name", *GROUPS])
+            out = csv.DictWriter(fp, ["code", "percent", "name", "plant", *GROUPS])
             out.writeheader()
             out.writerows(table)
     area = dict.fromkeys(GROUPS, 0)
@@ -227,10 +245,10 @@ def load():
 if __name__ == "__main__":
     table, looks, area, missing = load()
     for r in table:
-        print(f"{float(r['percent']):5.1f}%  {r['code']}  {r['name'][:62]:62}  "+", ".join(f"{g} {r[g]}" for g in GROUPS if float(r[g])))
+        print(f"{float(r['percent']):5.1f}%  {r['code']}  {r['name'][:62]:62}  "+("shrubs, ground color only: " if r.get("plant") == "shrub" else "")+", ".join(f"{g} {r[g]}" for g in GROUPS if float(r[g])))
     if missing:
         print("No row in the table, so no trees:", ", ".join(f"{c} ({p:.1f}%)" for c, p in missing.items()))
-    names = dress(looks, area)
+    names = dress(looks, table)
     for i in np.argsort([-area[g] for g in GROUPS]):
         if area[GROUPS[i]] >= .05:
             print(f"  {area[GROUPS[i]]:5.1f}% of the window  {GROUPS[i]:8} drawn as {names[i]}")
