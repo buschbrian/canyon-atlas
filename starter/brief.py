@@ -107,14 +107,17 @@ def write():
     out += ["## Roads", "", f"{count} named roads. Choose the one visitors arrive on as `ROAD` in `starter/area.py`.", ""]
     out += table(["Road", "Number", "Inside the area"], [(n, "; ".join(sorted(numbers[n])) or "", miles(m)) for n, m in roads])
 
-    agency = [(f"{p[TRAIL_NAME]} ({p[TRAIL_ID]})", g) for p, g in shapes("trails.geojson") if p.get("source") != "OpenStreetMap"]
+    listed_trails = [(p, g) for p, g in shapes("trails.geojson") if p.get("source") != "OpenStreetMap"]
+    agency = [(f"{p[TRAIL_NAME]} ({p[TRAIL_ID]})", g) for p, g in listed_trails if TRAIL_NAME in p and TRAIL_ID in p]
     names = osm.titles(found)
     mapped, many, total = longest(((names[i], found[i][1]) for i in names if i in found), 15)
     blank = sum(g.length for i, (t, g) in found.items() if osm.is_path(t) and i not in names)
     out += ["## Trails", ""]
+    if len(agency) < len(listed_trails):
+        out += [f"**{len(listed_trails)-len(agency)} lines in `work/trails.geojson` have no `{TRAIL_ID}` or `{TRAIL_NAME}` field.** The fields are: {', '.join(listed_trails[0][0]) or 'none'}. Set `TRAIL_ID` and `TRAIL_NAME` in `starter/area.py`, then run `starter/brief.py` again.", ""]
     if agency:
         top, n, m = longest(agency, 25)
-        out += [f"**Forest Service:** {n} trails, {miles(m)}."+(" The longest 25:" if n > 25 else ""), "", *table(["Trail (number)", "Inside the area"], [(a, miles(b)) for a, b in top])]
+        out += [f"**From the Forest Service, or your own trail file:** {n} trails, {miles(m)}."+(" The longest 25:" if n > 25 else ""), "", *table(["Trail (number)", "Inside the area"], [(a, miles(b)) for a, b in top])]
     out += [f"**OpenStreetMap:** {many} named trails, {miles(total)}, and {miles(blank)} of paths and dirt tracks without a name."+(" The longest 15:" if many > 15 else ""), "",
             *table(["Trail", "Inside the area"], [(a, miles(b)) for a, b in mapped]), "Being on a map does not make a trail open to the public.", ""]
 

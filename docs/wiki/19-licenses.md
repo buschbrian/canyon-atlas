@@ -30,8 +30,8 @@ The roofer and CFTree programs are not in the repository. Do not add them.
 | USGS elevation, LiDAR and names | U.S. public domain | U.S. Geological Survey, 3D Elevation Program, with project names and dates |
 | LANDFIRE | U.S. government data | LANDFIRE, with the version |
 | Forest Service layers | U.S. government data | USDA Forest Service, with the layer and date |
-| Park and forest boundaries, if you drew your area | U.S. government data | U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1, <https://doi.org/10.5066/P96WBCHS> |
-| County lines, if you drew your area | U.S. government data | U.S. Census Bureau, TIGERweb |
+| Park and forest boundaries, if you used `draw.py` or `gather.py` | U.S. government data | U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1, <https://doi.org/10.5066/P96WBCHS> |
+| County lines, if you used `gather.py` | U.S. government data | U.S. Census Bureau, TIGERweb |
 | National Weather Service | U.S. government data | National Weather Service |
 | Sentinel-2 pictures, if you ran `seasons.py` | Free and open, [with credit](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice) | Contains modified Copernicus Sentinel data, with the years |
 | NASA leaf dates (MCD12Q2), if you ran `seasons.py` | U.S. government data | NASA MODIS Land Cover Dynamics, through ORNL DAAC |

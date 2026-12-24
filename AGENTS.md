@@ -31,7 +31,7 @@ Work in a fresh copy. Setup is on page 4. Run everything from the repository roo
 |---|---|---|
 | 1 | `node tests/check.mjs` on the untouched copy | It ends with `Planning tools passed` |
 | 2 | `python starter/draw.py` in the background. **Ask the person to open the page, draw their area and save it** | `work/area.geojson` exists. `python starter/area.py` prints four numbers, then the size, the detail and `Your area is` |
-| 2a | If the person has their own trail file, save it as `work/trails.geojson` first. Then `python starter/gather.py` | It ends with `Wrote work/area.md`. If it names something to finish, wait a few minutes and run it again |
+| 2a | If the person has their own trail file, save it as `work/trails.geojson` and set `TRAIL_ID` and `TRAIL_NAME` in `starter/area.py` first. Then `python starter/gather.py` | It ends with `Wrote work/area.md`. If it names something to finish, wait a few minutes and run it again |
 | 2b | **Read all of `work/area.md`.** Then fill in the rest of `starter/area.py` with the person (page 5) | You can say what is in the area, who manages it and which road people arrive on |
 | 3 | `python starter/osm.py get` | It prints the road's length "as one line". If the road name is wrong, it lists the names to choose from |
 | 3a | If you had agency trails, `python starter/osm.py lines` | It prints how many trails switched. Rows with an empty `use` column in `work/osm_matches.csv` are for the person |

@@ -73,12 +73,17 @@ function draw(){
  for(const s of shapes)ink+=`<path d="${s.map(r=>path(r,'Z')).join('')}" fill="#d1a04944" fill-rule="evenodd" stroke="#a35d1b" stroke-width="2.5"/>`
  if(line.length)ink+=`<path d="${path(line,'')}" fill="none" stroke="#a35d1b" stroke-width="2.5"/>`
  const dot=(p,r,data)=>{const [x,y]=at(p);return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#a35d1b" stroke-width="2" ${data}/>`}
- // A detailed boundary shows its corners once few enough are in view to tell apart.
- const near=[];if(mode==='move')shapes.forEach((s,a)=>s.forEach((r,b)=>{let w=1/0,e=-1/0,n=1/0,o=-1/0
-  const seen=r.map((p,i)=>{const [x,y]=at(p);w=Math.min(w,x);e=Math.max(e,x);n=Math.min(n,y);o=Math.max(o,y);return i<r.length-1&&x>-9&&y>-9&&x<map.clientWidth+9&&y<map.clientHeight+9})
-  if(e-w+o-n>80)seen.forEach((on,i)=>{if(on)near.push([r,a,b,i])})}))
- const was=dense;dense=near.length>150;if(dense!==was)$('help').textContent=tip()
- if(!dense)for(const [r,a,b,i] of near){const p=r[i],q=r[i+1];ink+=dot([(p[0]+q[0])/2,(p[1]+q[1])/2],3.5,`data-new="${a},${b},${i+1}" style="cursor:copy"`)+dot(p,6,`data-at="${a},${b},${i}" style="cursor:move"`)}
+ // Each outline shows its corners once few enough of them are in view to tell apart.
+ const was=dense,seen=p=>{const [x,y]=at(p);return x>-9&&y>-9&&x<map.clientWidth+9&&y<map.clientHeight+9};dense=false
+ if(mode==='move')shapes.forEach((s,a)=>s.forEach((r,b)=>{
+  let w=1/0,e=-1/0,n=1/0,o=-1/0;for(const p of r){const [x,y]=at(p);w=Math.min(w,x);e=Math.max(e,x);n=Math.min(n,y);o=Math.max(o,y)}
+  if(e-w+o-n<80)return
+  const ends=r.slice(0,-1),corners=ends.flatMap((p,i)=>seen(p)?[[p,i]]:[]),halves=ends.map((p,i)=>[[(p[0]+r[i+1][0])/2,(p[1]+r[i+1][1])/2],i+1]).filter(([p])=>seen(p))
+  if(corners.length>150)return dense=true
+  for(const [p,i] of halves)ink+=dot(p,3.5,`data-new="${a},${b},${i}" style="cursor:copy"`)
+  for(const [p,i] of corners)ink+=dot(p,6,`data-at="${a},${b},${i}" style="cursor:move"`)
+ }))
+ if(dense!==was)$('help').textContent=tip()
  line.forEach((p,i)=>ink+=dot(p,i?4:7,''))
  $('ink').innerHTML=ink
 }
@@ -108,7 +113,7 @@ function add(g){
  if(!found.length||!found.flat(2).every(p=>Math.abs(p[0])<=180&&Math.abs(p[1])<=85))throw Error('no polygon in degrees')
  shapes.push(...found.map(s=>s.map(flat)));added.push(found.length);setMode('move');show(spots());measure()
 }
-const tip=()=>mode!=='move'||!shapes.length?HELP[mode]:dense?'This outline is detailed. Zoom in on a part of it to move its corners, or draw another shape to add ground.':'Drag a corner to move it, or a small dot to add one. Double-click a corner to remove it.'
+const tip=()=>mode!=='move'||!shapes.length?HELP[mode]:'Drag a corner to move it, or a small dot to add one. Double-click a corner to remove it.'+(dense?' Zoom in to see the corners of a detailed outline.':'')
 function setMode(m){mode=m;line=[];box=null;map.className=m==='pick'?'pick':m==='move'?'':'draw'
  if(m!=='pick')$('units').innerHTML='';for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===m);draw();$('help').textContent=tip()}
 function finish(){if(line.length>2){shapes.push([[...line,line[0]]]);added.push(1);setMode('move');measure()}}

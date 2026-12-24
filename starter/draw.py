@@ -30,7 +30,8 @@ def size(found):
     except Exception:
         return {"error":"This shape can't be read"}
     raw = [sh.geometry.shape(f.get("geometry") or f) for f in found.get("features", [found])]
-    note = ("The outline crosses itself, so check that the right ground is filled" if not all(map(sh.is_valid, raw))
+    # Many official boundaries touch or cross themselves by a hair. Only a crossing that changes the area matters.
+    note = ("The outline crosses itself, so check that the right ground is filled" if any(abs(g.area-sh.make_valid(g).area) > .01*sh.make_valid(g).area for g in raw)
             else "This is very small. Check that you meant to draw it" if area.area < 1e5 else "")
     corners = [(west, top), (west+width, top), (west+width, top-height), (west, top-height), (west, top)]
     back = Transformer.from_crs(zone, 4326, always_xy=True)
