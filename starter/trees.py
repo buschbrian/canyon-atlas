@@ -30,6 +30,7 @@ LEAVES = {
  4:[[1,"#8c7a62",.45],[132,"#8c7a62",.45],[154,"#86a25a",.95],[190,"#64854a",1],[258,"#7d8748",1],[276,"#b0692f",1],[300,"#96683f",.75],[320,"#8c7a62",.45],[366,"#8c7a62",.45]],
  5:[[1,"#8d8069",.4],[118,"#8d8069",.4],[140,"#93b06a",.9],[180,"#6b9058",1],[258,"#7d9a58",1],[276,"#c9a93c",1],[290,"#dfae2f",1],[306,"#c08f3c",.7],[320,"#8d8069",.4],[366,"#8d8069",.4]],
  6:[[1,"#998c7b",.4],[110,"#998c7b",.4],[132,"#8cae66",.95],[180,"#668f55",1],[270,"#85984f",1],[290,"#d0a344",.95],[312,"#998c7b",.4],[366,"#998c7b",.4]]}
+SOUTHERN_PINE = EAST and (BBOX[3] < 34 or BBOX[3] < 37 and BBOX[0] < -88)   # No hemlock grows there.
 MILL_CREEK = [125, 151, 177, 220, 263, 297]   # NASA's leaf dates for the same place: start, half, full, first loss, half, bare.
 BRIGHT = {"#b9592f":"#cf6a2c", "#ab4a2e":"#c4482a", "#96623f":"#a5643c"}   # Sugar and red maple turn brighter than bigtooth maple.
 
@@ -178,7 +179,7 @@ def dress(looks, table):
     shrubs, maples = (sum(float(r["percent"])*float(r["maple"]) for r in table if (r.get("plant") == "shrub") == low) for low in (True, False))
     path = Path("public/forest.js")
     text = path.read_text()
-    names = ["Pine and hemlock" if EAST else "Mixed conifer", "Spruce and fir", "Aspen and birch" if EAST or REGION == "AK" else "Aspen",
+    names = ["Pine" if SOUTHERN_PINE else "Pine and hemlock" if EAST else "Mixed conifer", "Spruce and fir", "Aspen and birch" if EAST or REGION == "AK" else "Aspen",
              "Maple", "Oak", "Juniper and pinyon", "Other leafy trees"]
     if shrubs > maples:
         names[3] = "Maple and leafy shrubs" if maples else "Leafy shrubs"
@@ -203,6 +204,11 @@ def dress(looks, table):
         shape = r"\{\n.*?\n\}$" if name == "leafYear" else ".*$"
         text, n = re.subn(rf"^const {name}="+shape, lambda m: f"const {name}={value}", text, flags=re.M | (re.S if name == "leafYear" else 0))
         assert n == 1, f"{name} in public/forest.js has changed"
+    tall = "p.z=.5+.5*(p.z-.3)/.7;"
+    if SOUTHERN_PINE and tall not in text:   # A narrow round crown on a bare trunk, not a cone.
+        for find, new in [("k=kind===0||kind===1||", "k=kind===1||"), (" vec3 p=position;\n", " vec3 p=position;\n if(kind==0&&part<.5){p.xy*=.75;"+tall+"}\n")]:
+            assert text.count(find) == 1, "public/forest.js has changed"
+            text = text.replace(find, new)
     path.write_text(text)
     return names
 

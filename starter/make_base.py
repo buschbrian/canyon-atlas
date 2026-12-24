@@ -15,7 +15,7 @@ import rasterio
 import shapely as sh
 from PIL import Image
 
-from area import ENTRANCE, EPSG, GATE, TOP, TRAIL_ID, TRAIL_NAME, WEST, to_grid
+from area import ENTRANCE, EPSG, GATE, TOP, TRAIL_ID, TRAIL_NAME, WEST, stretch, to_grid
 
 IN = Path("work")   # dem5.tif, trails.geojson, roads.geojson, places.csv, and lakes.geojson and streams.geojson if you have them
 FEET = 3.28084
@@ -128,17 +128,20 @@ D = {"cities":[], "forest":[], "wilderness":[], "watershed":[], "lakes":lakes, "
      "history":[], "bstCodes":[], "accessCodes":[], "upper":[], "osmLines":[], "osmWays":0, "wasatch":[],
      "junction":start, "canyonStart":start, "roadLabels":[start, start, start], "booth":start, "boothMiles":0}
 
-# The 3D surface: one height every 25 m, whole meters, little-endian.
+# The 3D surface: one height every 25 m, little-endian. Tenths of a meter above -100 m, or whole meters in a copy made before that change.
 mesh = np.asarray(Image.fromarray(z).resize((801, 401), Image.Resampling.BILINEAR))
-raw = base64.b64encode(np.rint(np.maximum(mesh, 0)).astype("<u2").tobytes()).decode()
+fine = "v=>v/10-100" in Path("public/app.js").read_text()
+raw = base64.b64encode(np.rint((mesh.clip(-100, 6400)+100)*10 if fine else np.maximum(mesh, 0)).astype("<u2").tobytes()).decode()
 
-# Relief: tinted heights, light from the northwest, 50 m contours.
+# Relief: tinted heights, light from the northwest, and contours every 50 m, or closer in flat country.
+steeper = stretch(float(z.min()), float(z.max()))/1.45
+STEP = next(s for s in (50, 20, 10, 5, 2, 1) if s <= max(1, 72/steeper))
 north, east = np.gradient(z, 5)
 light = 0
 for smooth in (1, 4, 12):
     small = np.asarray(Image.fromarray(z).resize((4000//smooth, 2000//smooth), Image.Resampling.BOX))
     g = np.gradient(small, 5*smooth)
-    slope, aspect = np.arctan(1.6*np.hypot(*g)), np.arctan2(g[0], -g[1])
+    slope, aspect = np.arctan(1.6*steeper*np.hypot(*g)), np.arctan2(g[0], -g[1])
     one = np.sin(np.pi/4)*np.cos(slope)+np.cos(np.pi/4)*np.sin(slope)*np.cos(np.radians(135)-aspect)
     light = light+np.asarray(Image.fromarray(one.astype("f4")).resize((4000, 2000), Image.Resampling.BICUBIC))/3
 low, high = np.percentile(z, [1, 99])
@@ -147,7 +150,7 @@ t = np.clip((z-low)/max(high-low, 1), 0, 1)*4
 k = np.minimum(t.astype(int), 3)
 color = stops[k]+(stops[k+1]-stops[k])*(t-k)[..., None]
 color *= np.clip(.42+.72*light, .35, 1.03)[..., None]
-band = np.floor(z/50)
+band = np.floor(z/STEP)
 edge = (band != np.roll(band, 1, 0)) | (band != np.roll(band, 1, 1))
 edge[0] = edge[:, 0] = False
 color[edge] *= .88

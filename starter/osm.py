@@ -167,11 +167,9 @@ def spot(e):
     parts = [m["geometry"] for m in e.get("members", []) if m.get("role") != "inner" and m.get("geometry")] or [e.get("geometry") or [e]]
     if "lat" not in parts[0][0]:   # A lake drawn in parts, from the backup server, which leaves out its shape.
         return None
-    shapes = []
-    for part in parts:
-        line = sh.LineString(meters(part)) if len(part) > 1 else sh.Point(meters(part)[0])
-        shapes.append(sh.Polygon(line) if len(part) > 3 and line.is_closed else line)
-    shape = sh.intersection(sh.make_valid(sh.union_all(shapes)), WINDOW)
+    shapes = [sh.LineString(meters(part)) if len(part) > 1 else sh.Point(meters(part)[0]) for part in parts]
+    shape = sh.make_valid(sh.union_all(sh.get_parts(sh.polygonize(shapes))))   # A shore is often mapped in several pieces.
+    shape = sh.intersection(sh.union_all(shapes) if shape.is_empty else shape, WINDOW)
     if shape.is_empty:
         return None
     at = shape.representative_point()
@@ -290,6 +288,15 @@ def lines(found):
     names = titles(found)
     inside = {i:g.intersection(WINDOW) for i, (t, g) in found.items() if is_path(t) and g.intersects(WINDOW)}
     if not MATCHES.exists():
+        # A path that shares its name with several agency trails goes to the nearest one.
+        named = defaultdict(list)
+        for i, line in inside.items():
+            spots = sh.line_interpolate_point(line if line.geom_type == "LineString" else max(sh.get_parts(line), key=sh.length), np.linspace(0, 1, 20), normalized=True)
+            away = {k:float(sh.distance(spots, g).mean()) for k, g in agency.items()
+                    if (k.upper() in numbers(found[i][0]) or i in names and plain(names[i]) == plain(label[k]) != "") and line.distance(g) < 1000}
+            if away:
+                named[min(away, key=away.get)].append(i)
+        mapped = sh.union_all(list(inside.values())).buffer(25)
         with open(MATCHES, "w", newline="") as fp:
             out = csv.writer(fp)
             out.writerow("use trail_no trail_name agency_mi osm_mi why osm_names ways".split())
@@ -297,13 +304,16 @@ def lines(found):
                 old = g.intersection(WINDOW).length
                 if old < 30:
                     continue
-                same = [i for i in inside if (k.upper() in numbers(found[i][0]) or i in names and plain(names[i]) == plain(label[k]) != "") and inside[i].distance(g) < 1000]
+                same = named[k]
                 near = [i for i in inside if inside[i].intersection(g.buffer(60)).length > .6*inside[i].length and inside[i].length > 50]
                 pick = same or near
                 new = sum(inside[i].length for i in pick)
                 sure = bool(same) and .75 < new/old < 1.33
                 why = "same name or number" if sure else "same name or number, but the length differs" if same else "close by, no matching name" if near else "nothing nearby"
-                out.writerow(["yes" if sure else "", k, label[k], f"{old/MILE:.2f}", f"{new/MILE:.2f}", why,
+                fits = not sure and g.intersection(WINDOW).intersection(mapped).length > .9*old
+                if fits:
+                    why = "already within 25 m of mapped paths"
+                out.writerow(["yes" if sure else "ok" if fits else "", k, label[k], f"{old/MILE:.2f}", f"{new/MILE:.2f}", why,
                               "; ".join(sorted({names.get(i, "no name") for i in pick})), " ".join(map(str, pick))])
     rows, source, drawn = [], {}, {}
     for r in csv.DictReader(open(MATCHES)):
@@ -318,7 +328,9 @@ def lines(found):
     (WORK/"line_sources.json").write_text(json.dumps(source))
     total = sum(g.intersection(WINDOW).length for g in agency.values())
     print(f"{len(drawn)} of {len(agency)} trails now follow OpenStreetMap, {100*sum(agency[k].intersection(WINDOW).length for k in drawn)/total:.0f}% of the miles.")
-    print("Rows without yes in", MATCHES, "need a person. Look at each way at https://www.openstreetmap.org/way/NUMBER, write yes, and run this again.")
+    if fine := sum(r["use"].strip().lower() == "ok" for r in csv.DictReader(open(MATCHES))):
+        print(f"{fine} more already sit on mapped paths, so they keep the agency's line. They say ok.")
+    print("Blank rows in", MATCHES, "need a person. Look at each way at https://www.openstreetmap.org/way/NUMBER, write yes, and run this again.")
     final = {k:drawn.get(k, g) for k, g in agency.items()}
     for a in final:
         for b in final:

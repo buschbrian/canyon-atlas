@@ -12,6 +12,7 @@ from pathlib import Path
 import csv
 import json
 import re
+import sys
 import urllib.parse
 import urllib.request
 
@@ -23,7 +24,7 @@ from rasterio.transform import from_origin
 from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform_bounds
 
-from area import BBOX, EPSG, TOP, WEST, to_degrees
+from area import BBOX, COLOR, EPSG, TOP, WEST, to_degrees
 import trees
 
 YEARS = range(date.today().year-5, date.today().year+1)
@@ -226,6 +227,16 @@ if __name__ == "__main__":
     else:
         print("Too few plants here drop their leaves, so the leaf dates stay as they were")
 
+    dates = found.get("leaves", trees.MILL_CREEK)
+    most = max((g for k, g in enumerate(trees.GROUPS) if k not in stays), key=area.get, default=None)
+    if COLOR and most:   # Move the fall dates to the day someone gave. Spring stays as the satellites saw it.
+        month, day = map(int, COLOR.split("-"))
+        later = (date(2026, month, day)-date(2026, 1, 1)).days+1-PEAK[most]
+        dates = found["leaves"] = [*dates[:3], *(d+later for d in trees.MILL_CREEK[3:])]
+        print("Fall colors moved to", plain_date(PEAK[most]+later), "from COLOR in starter/area.py")
+    elif record and BBOX[3] < 32 and dates[4] < 288:
+        sys.exit("The leaf record is too early to be true this far south. Ask someone local when color is best, put the day in COLOR in starter/area.py and run this again")
+
     days, cells = pictures()
     print(len(days), "pictures clear enough to use")
     red, green, nir, swir = (np.where(cells[:, b] > 0, cells[:, b], np.nan).astype("f4") for b in range(4))
@@ -247,9 +258,8 @@ if __name__ == "__main__":
     trees.dress(looks, table)
     page = Path("public/app.js")
     text = page.read_text().replace("season:false", "season:true")
-    most = max((g for k, g in enumerate(trees.GROUPS) if k not in stays), key=area.get)
-    if area[most] > .5:   # The Fall button opens on the best day of the most common leafy trees.
-        best = np.interp(PEAK[most], trees.MILL_CREEK, dates if record else trees.MILL_CREEK)
+    if most and area[most] > .5:   # The Fall button opens on the best day of the most common leafy trees.
+        best = np.interp(PEAK[most], trees.MILL_CREEK, dates)
         text, n = re.subn(r"Fall:'\d\d-\d\d'", (date(2026, 1, 1)+timedelta(days=round(best)-1)).strftime("Fall:'%m-%d'"), text)
         assert n == 1, "seasonDays in public/app.js has changed"
         print("Most color around", plain_date(best))

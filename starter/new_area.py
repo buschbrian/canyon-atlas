@@ -6,18 +6,20 @@ It changes coordinates and settings, turns every live feed off, and removes the 
 access rules, feature lists and data files. It stops if a line it expects has changed.
 """
 from pathlib import Path
+import csv
 import html
 import json
 import re
 import rasterio
 
 from area import (CLOCK, CONTACT, ENTRANCE, EPSG, GATE, MERIDIAN, PUBLISHER, ROAD, RULES, TIMEZONE, TITLE, TOP, WEST,
-                  WINTER_GATE)
+                  WINTER_GATE, stretch)
 
 with rasterio.open("work/dem5.tif") as src:
     assert src.crs.to_epsg() == EPSG and (src.bounds.left, src.bounds.top) == (WEST, TOP), "work/dem5.tif is not on the window"
     z = src.read(1)
-    MIDDLE = round((float(z.min())+float(z.max()))/2)
+    LOW, HIGH = float(z.min()), float(z.max())
+    MIDDLE, STRETCH = round((LOW+HIGH)/2), stretch(LOW, HIGH)
     assert z.min() > -100, "work/dem5.tif has holes. Fill them first"
 quote = lambda s: json.dumps(html.escape(s, quote=False), ensure_ascii=False)
 files = {}
@@ -50,6 +52,18 @@ edit(WINTER, "(lon+111)", f"(lon+{-MERIDIAN})")
 edit(WINTER, "outSR=26912", f"outSR={EPSG}")
 for name, count in [(APP, 6), (FLIGHT, 5), (TREES, 1), (TRIPS, 1)]:
     edit(name, re.compile(r"-2050\)"), f"-{MIDDLE})", count)
+
+# Heights. New maps keep tenths of a meter, from 100 m below sea level, so that flat ground does not turn into steps.
+edit(APP, "const mesh=new Uint16Array(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer)", "const mesh=Float32Array.from(new Uint16Array(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer),v=>v/10-100)")
+for name, count in [(APP, 4), (FLIGHT, 1), (TRIPS, 1)]:
+    edit(name, "1.133*(", f"{STRETCH*.61566/.788:.3f}*(", count)
+for name, find, count in [(APP, ")*1.45", 2), (APP, "1.45× vertical scale", 1), (TREES, ")*1.45}", 1), (FLIGHT, ")*1.45+3)", 1), (FLIGHT, "flightRise/1.45", 1)]:
+    edit(name, find, find.replace("1.45", f"{STRETCH:g}"), count)
+if STRETCH > 1.45:
+    edit(APP, "p.getZ(id):-1350)", f"p.getZ(id):{-round((HIGH-MIDDLE)*STRETCH)-300})")
+NAMES = Path("work/names.csv")
+if NAMES.exists() and not any(r["kind"] == "peak" for r in csv.DictReader(NAMES.open())):
+    edit(APP, "lake:1.6,pass:2.2,basin:2.2,spring:4}", "lake:.7,pass:2.2,basin:.7,spring:1.2}")   # With no peaks, water leads.
 
 # Time and sun. The sun is worked out for the middle of the window.
 for name, count in [(APP, 2), (WINTER, 4)]:
@@ -198,7 +212,7 @@ for name, text in files.items():
     Path(name).write_text(text)
 for name in "data.js relief.jpg booth.json church.json elbow.json wasatch.json water.json early.jpg late.jpg print.jpg trees.bin grove.bin canopy.webp slope.png".split():
     Path("public", name).unlink(missing_ok=True)
-print(len(files), "files changed. Next: make_base.py")
+print(len(files), "files changed. Heights are stretched", f"{STRETCH:g} times. Next: make_base.py")
 for name in [APP, WINTER, TRIPS, FLIGHT, "public/detail.js", PAGE]:
     lines = [i for i, line in enumerate(Path(name).read_text().splitlines(), 1) if re.search(r"Mill ?[Cc]reek|Wasatch|Winter Gate|Salt Lake|Utah|Forest Service", line)]
     print("  Millcreek wording left in", name, "lines", *lines)
