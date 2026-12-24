@@ -1,7 +1,7 @@
 """Point a fresh copy of the atlas at a new area.
 
 Starter script from the atlas wiki, in docs/wiki/.
-Run it once, from the repository root of your own copy, before make_base.py.
+Fill in starter/area.py first. Then run this once, from the repository root of your own copy.
 It changes coordinates and settings, turns every live feed off, and removes the Millcreek
 access rules, feature lists and data files. It stops if a line it expects has changed.
 """
@@ -11,27 +11,14 @@ import json
 import re
 import rasterio
 
-# ---- Change these for your area ----
-WEST, TOP = 431000, 4510000           # northwest corner of the window, in meters
-EPSG = 26912                          # NAD83 / UTM zone of the window, 26904 to 26919
-TIMEZONE = "America/Denver"           # a name from the IANA time zone list
-CLOCK = "MT"                          # how the page labels local times
-TITLE = "Example Canyon"              # the place, as visitors call it
-PUBLISHER = "City of Example"
-ROAD = "Example Canyon Road"
-GATE = "Upper trailhead"              # name of a place in places.csv near the top of the road
-WINTER_GATE = False                   # True if cars are stopped at GATE for the winter
-RULES = "https://www.example.gov/"    # the land manager's page for access rules
-CONTACT = "gis@example.gov"
-# ------------------------------------
+from area import (CLOCK, CONTACT, ENTRANCE, EPSG, GATE, MERIDIAN, PUBLISHER, ROAD, RULES, TIMEZONE, TITLE, TOP, WEST,
+                  WINTER_GATE)
 
-assert 26904 <= EPSG <= 26919, "This script covers NAD83 UTM zones 4 to 19"
 with rasterio.open("work/dem5.tif") as src:
     assert src.crs.to_epsg() == EPSG and (src.bounds.left, src.bounds.top) == (WEST, TOP), "work/dem5.tif is not on the window"
     z = src.read(1)
     MIDDLE = round((float(z.min())+float(z.max()))/2)
     assert z.min() > -100, "work/dem5.tif has holes. Fill them first"
-MERIDIAN = 6*(EPSG-26900)-183
 quote = lambda s: json.dumps(html.escape(s, quote=False), ensure_ascii=False)
 files = {}
 
@@ -148,9 +135,17 @@ edit(TRIPS, "const trailStarts={'Top of Terraces':['1307',8499,4638]}", "const t
 edit(TRIPS, "const roadName='Mill Creek Canyon Road'", "const roadName="+quote(ROAD))
 edit(TRIPS, 'creator="Mill Creek Canyon atlas"', 'creator="'+html.escape(TITLE)+' atlas"')
 edit(TRIPS, "'Mill Creek route'", "'Route'")
+edit(TRIPS, "Coming up Mill Creek, this start is past the gate. If you are starting from another canyon, this does not apply.", "This start is past the gate if you come in from the entrance.")
 edit(FLIGHT, "'canopy.webp','slope.png','trees.bin','grove.bin',", "")   # Add these back once you have built them.
 edit(FLIGHT, "Weather, snow and alerts still need a connection.", "")
 edit(FLIGHT, ", about 17 MB.", ".")
+
+# Plain words that also suit a range, a shore or a forest.
+edit(APP, "'Canyon entrance'", "'Entrance'")
+edit(APP, "'Canyon overview'", "'Overview'")
+edit(FLIGHT, "No signal in the canyon", "Save this map for offline use")
+edit(TRIPS, "the canyon road", "the road", 3)
+edit(APP, "'Canyon trails'", "'Trails'")
 
 # Page header, footer and notices.
 PAGE, name = "public/index.html", html.escape(TITLE)
@@ -179,6 +174,7 @@ files["public/route.js"] = "// No road LiDAR yet.\n"
 files["public/outdoors.js"] = "const O={road:{points:[],length:0,gate:0,booth:0},sections:[],joins:[],trees:{},steep:{},scanned:{},places:[],steps:[25,30,35,40,45]}\n"
 
 # Forest and route tools.
+edit(APP, "Forest.measured.toLocaleString('en-US')+' trees measured by LiDAR, others estimated'", "(Forest.measured?Forest.measured.toLocaleString('en-US')+' trees measured by LiDAR, others estimated':'Trees are estimated from LANDFIRE 2024 maps')")
 edit("tools/forest.py", "WEST, TOP = 431000, 4510000", f"WEST, TOP = {WEST}, {TOP}")
 edit("tools/forest.py", "== 26912 and src.res == (25, 25) and src.bounds.left == 430900 and src.bounds.top == 4510100",
      f"== {EPSG} and src.res == (25, 25) and src.bounds.left == WEST-100 and src.bounds.top == TOP+100")
@@ -192,6 +188,8 @@ edit("tools/outdoors.py", re.compile(r"def elevation\(folder\):.*?return total, 
     return z, z
 ''')
 edit("tools/outdoors.py", 'p[0] == "Winter Gate"', "p[0] == "+json.dumps(GATE))
+backward = {"west":"[0][0] > road.coords[-1][0]", "east":"[0][0] < road.coords[-1][0]", "north":"[0][1] > road.coords[-1][1]", "south":"[0][1] < road.coords[-1][1]"}
+edit("tools/outdoors.py", "road.coords"+backward["west"], "road.coords"+backward[ENTRANCE])
 
 for name, text in files.items():
     Path(name).write_text(text)

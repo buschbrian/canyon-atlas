@@ -6,7 +6,7 @@
 
 - [Forest](07-forest.md) is done. The planner reads `.lidar/forest/cover.npy` and `scanned.npy` from it.
 - The road is one line. The script stops if it is in pieces.
-- `GATE` in `new_area.py` matches a place in `places.csv` exactly.
+- `GATE` in `starter/area.py` matches a place in `places.csv` exactly.
 
 ## Step 1. Build it
 
@@ -17,15 +17,16 @@ node starter/check_first_map.mjs
 
 `work` is the folder that holds `dem5.tif`. The starter script changed this tool to read that file. The script writes `public/outdoors.js` and `public/slope.png`.
 
-## Step 2. Set the entrance end
+## Step 2. Check the entrance end
 
-The tool assumes the bottom of the road is at its **west** end. If yours is at the east end, change this line in `tools/outdoors.py` from `>` to `<` and run step 1 again:
+Distances along the road are measured from the entrance. You set that end as `ENTRANCE` in `starter/area.py` on [page 2](02-choose-your-area.md), and `new_area.py` passed it on. If `gateMile` in the next step is 0 or close to it, the end is probably wrong. To fix it after `new_area.py` has run, change `ENTRANCE`, then change this line in `tools/outdoors.py` to match and repeat page 6 step 2 and step 1 above:
 
-```python
-if road.coords[0][0] > road.coords[-1][0]:
-```
-
-The Colorado test canyon opens to the east. Before the change, `gateMile` was 0. After it, `gateMile` was 3.14, the full length of the road.
+| Entrance | The line |
+|---|---|
+| `west` | `if road.coords[0][0] > road.coords[-1][0]:` |
+| `east` | `if road.coords[0][0] < road.coords[-1][0]:` |
+| `north` | `if road.coords[0][1] > road.coords[-1][1]:` |
+| `south` | `if road.coords[0][1] < road.coords[-1][1]:` |
 
 ## Step 3. Read the report
 

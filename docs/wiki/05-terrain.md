@@ -2,7 +2,7 @@
 
 **Required.** Make one clean elevation grid, then point the atlas at your area.
 
-At the end of this page you will have `work/dem5.tif` and a copy of the code that knows where your map is.
+Read [Pitfalls](20-pitfalls.md) first. At the end of this page you will have `work/dem5.tif` and a copy of the code that knows where your map is.
 
 ## Step 1. Build the 5 m grid (required)
 
@@ -48,15 +48,16 @@ Do not fill large holes this way. The result looks like real ground and is not. 
 
 ## Step 3. Point the atlas at your area (required)
 
-Open `starter/new_area.py`. Change the block near the top:
+Open `starter/area.py`. You set the first two rows on page 2. Fill in the rest:
 
 | Setting | Meaning |
 |---|---|
 | `WEST`, `TOP`, `EPSG` | Your window from [page 2](02-choose-your-area.md) |
+| `ENTRANCE` | The end of the road where visitors arrive |
 | `TIMEZONE` | An [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), such as `America/Los_Angeles` |
 | `CLOCK` | The label after a time on the page, such as `PT` |
 | `TITLE`, `PUBLISHER`, `ROAD` | Names shown on the page |
-| `GATE` | The exact name of a place in `places.csv` near the top of the road |
+| `GATE` | The exact name of a place in `places.csv` near the far end of the road |
 | `WINTER_GATE` | `True` only if cars are stopped at `GATE` for the winter. It draws a gate symbol there |
 | `RULES`, `CONTACT` | The land manager's rules page and an email address for problem reports |
 
@@ -71,6 +72,8 @@ It ends with a line such as `14 files changed` and a list of lines that still ho
 ### What this script does
 
 - Moves every map coordinate, the time zone and the sun to your area
+- Sets which end of the road is the entrance
+- Replaces "canyon" with plain words where the page describes the place
 - Turns off all live feeds and removes their addresses from the site's security settings
 - Removes Millcreek's closure, fee, dog and bicycle rules. The page then tells visitors to check with the land manager
 - Removes Millcreek's trail lists, picnic lists, historic maps, LiDAR scenes, trees and slope layer

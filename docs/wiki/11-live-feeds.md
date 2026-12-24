@@ -24,41 +24,15 @@ Weather and alerts use fixed map points, so visitors' locations are never sent. 
 
 This works anywhere in the United States. It uses the National Weather Service, which is free and needs no key.
 
-**1. Find the forecast grid** for each point. Use up to three, such as the entrance, the gate and the top. Latitude comes first here:
+Name up to three places from your `places.csv`, such as the entrance, the middle and the top:
 
 ```sh
-curl -s -A atlas-builder https://api.weather.gov/points/38.7910,-104.9030 | grep -E '"grid(Id|X|Y)"'
+python starter/weather.py "Lower lot" "Upper trailhead"
 ```
 
-That returns an office (`PUB`) and two numbers (`87`, `89`).
+It looks up the forecast office and grid square for each place, fills in `pointsWX` in `public/app.js`, shows the Weather tab and allows the address in `public/staticwebapp.config.json`. Reload and open the Weather tab. The local preview does not use the address list, so test again on your host.
 
-**2. Edit `public/app.js`:**
-
-- In `async function loadWeather(){`, delete the line under it that says only `return`.
-- In `pointsWX`, replace the example line. Give `x` and `y` in atlas meters:
-
-  ```js
-   {name:'Upper canyon',label:'Upper',grid:'87,89',lat:38.7910,lon:-104.9030,x:13424,y:6411}
-  ```
-
-  Put a comma between lines when you add more points.
-- Search for `/gridpoints/SLC/` and change `SLC` to your office. All points must share one office.
-
-**3. Allow the address.** In `public/staticwebapp.config.json`, change `connect-src 'self';` to:
-
-```text
-connect-src 'self' https://api.weather.gov;
-```
-
-**4. Show the tab.** In `public/index.html`, add this before the `Land` button:
-
-```html
-<button data-nav="Weather">Weather</button>
-```
-
-Reload and open the Weather tab. The local preview does not use the settings in step 3, so test again on your host.
-
-The Weather Service can move its grid. If a forecast looks wrong or stops, repeat step 1.
+The Weather Service can move its grid. If a forecast looks wrong or stops, run the command again.
 
 ## Turn on snow stations
 

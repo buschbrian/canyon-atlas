@@ -9,7 +9,8 @@ A 3D recreation map made of static files, plus a guide to building one somewhere
 | The person wants | Read | Then change |
 |---|---|---|
 | A map of their own area | `docs/wiki/20-pitfalls.md`, then pages 2 to 6 in order | A copy of this repository, not this one |
-| Trees on that map | `docs/wiki/07-forest.md` | `TYPES` in `tools/forest.py` |
+| A map outside Utah | `docs/wiki/27-other-states.md` first | `starter/area.py` in a copy |
+| Trees on that map | `docs/wiki/07-forest.md` | `work/tree_groups.csv` |
 | Fall colors, snow, tree shapes | `docs/wiki/25-trees-and-seasons.md` | `public/forest.js` |
 | To use the trees or terrain in another program | `docs/wiki/26-file-formats.md` | Nothing here |
 | Route planning or slope angle | `docs/wiki/08-route-planner.md` | `tools/outdoors.py` |
@@ -28,15 +29,19 @@ Work in a fresh copy. Setup is on page 4. Run everything from the repository roo
 | Step | Command | It worked if |
 |---|---|---|
 | 1 | `node tests/check.mjs` on the untouched copy | It ends with `Planning tools passed` |
-| 2 | Choose `WEST`, `TOP` and `EPSG` (page 2) | The window is 20 x 10 km in one UTM zone, and `TOP` is a multiple of 10,000 |
-| 3 | Collect the source files into `work/` (page 3) | Trails, one road line and `places.csv` are there |
+| 2 | Fill in `starter/area.py` (pages 2 and 5), then `python starter/area.py` | It prints four numbers: west, south, east and north. `TOP` is a multiple of 10,000 |
+| 3 | Agency trails to `work/trails.geojson` if there are any (page 3), then `python starter/osm.py get` | It prints the road's length "as one line". If the road name is wrong, it lists the names to choose from |
+| 3a | If you had agency trails, `python starter/osm.py lines` | It prints how many trails switched. Rows without `yes` in `work/osm_matches.csv` are for the person |
+| 3b | Write `work/places.csv` from `work/places_osm.csv` | The name in `GATE` is in it |
 | 4 | `gdalwarp ...` to `work/dem5.tif` (page 5) | `gdalinfo -stats` shows 4000 x 2000 cells, your corner and 100 percent valid |
-| 5 | Edit the settings block, then `python starter/new_area.py` **once** | It prints `14 files changed`, or close to it |
-| 6 | Set the same values, then `python starter/make_base.py` | It prints counts of trails, profiles and places |
+| 5 | `python starter/new_area.py` **once** | It prints `14 files changed`, or close to it |
+| 6 | `python starter/make_base.py` | It prints counts of trails, profiles and places |
 | 7 | `node starter/check_first_map.mjs` | `First map passed` |
-| 8 | Page 7 downloads, `python -B starter/evt_codes.py`, edit `TYPES`, then `python -B tools/forest.py pack` | The printed `trees` count is above zero. Then fix the "measured by LiDAR" wording (page 7, step 4) |
+| 8 | `python -B starter/trees.py`, then `python -B tools/forest.py pack` | It lists each kind of forest and its mix. The printed `trees` count is above zero |
+| 8a | `python -B starter/seasons.py` | It ends with `Seasons are on`. Show the person the dates it printed |
 | 9 | `python -B tools/outdoors.py work` | It prints one line with a `joins` count |
-| 10 | Put `canopy.webp`, `slope.png`, `trees.bin` and `grove.bin` back in `offlineFiles` (page 15), then step 7 again | `First map passed`, with trail joins. The check can't tell you if you forgot this |
+| 10 | Put `canopy.webp`, `slope.png`, `trees.bin` and `grove.bin` back in `offlineFiles` (page 15), then step 7 again | `First map passed`, with trail joins. It fails if you forgot one |
+| 10a | `python starter/weather.py "Place name"`, if they want weather | `The Weather tab is on` |
 | 11 | `python3 -m http.server 8765 --bind 127.0.0.1 --directory public` | The map draws at <http://127.0.0.1:8765/> with no console errors. Opening the file directly does not work |
 
 `new_area.py` edits exact text. If it stops, it changed nothing. Start from a fresh copy rather than loosening its checks.
@@ -52,7 +57,7 @@ If you rerun step 6, rerun step 9 too. Joins refer to trail points by position i
 - The window size is fixed at 20 x 10 km. It is built into the mesh, the tree files, the camera and the tests.
 - Terrain heights are whole meters. Trail profile heights are whole **feet**.
 - Scripts load in the order listed in `index.html` and share global names. They are not modules, except `three-global.js`.
-- Changing colors or dates in `forest.js` needs only a reload. Changing `TYPES` needs `forest.py pack`.
+- Changing colors or dates in `forest.js` needs only a reload. Changing `work/tree_groups.csv` needs `trees.py`, then `forest.py pack`. Without that file, `forest.py` uses `TYPES`, which covers only the area near Salt Lake City.
 - `forest.py pack` gives the same files every time from the same inputs. If its output changes, an input or the code changed.
 - A file added to `public/` also has to be added to the allowed list in `tests/check.mjs`. If visitors need it offline, add it to `offlineFiles` in `public/flight.js`.
 
@@ -74,7 +79,8 @@ These need local knowledge. Don't fill them in yourself:
 
 - Which trails are open to the public, and what visitors call them
 - Where the entrance is, and whether cars are stopped for winter
-- When leaves turn and where snow usually sits
+- Whether the leaf and snow dates from `seasons.py` look right
+- Whether the mix of trees in `work/tree_groups.csv` fits the local woods
 - Who will keep the rules current
 - Whether each data source allows reuse (`NOTICE.md` and page 19)
 

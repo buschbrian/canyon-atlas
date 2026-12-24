@@ -31,6 +31,8 @@ The roofer and CFTree programs are not in the repository. Do not add them.
 | LANDFIRE | U.S. government data | LANDFIRE, with the version |
 | Forest Service layers | U.S. government data | USDA Forest Service, with the layer and date |
 | National Weather Service | U.S. government data | National Weather Service |
+| Sentinel-2 pictures, if you ran `seasons.py` | Free and open, [with credit](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice) | Contains modified Copernicus Sentinel data, with the years |
+| NASA leaf dates (MCD12Q2), if you ran `seasons.py` | U.S. government data | NASA MODIS Land Cover Dynamics, through ORNL DAAC |
 | NRCS snow stations | U.S. government data | USDA Natural Resources Conservation Service |
 | OpenStreetMap | **Open Database License 1.0** | © OpenStreetMap contributors, with a link |
 | avalanche.org | **Ask for permission first** | As they tell you |

@@ -31,7 +31,7 @@ Then run:
 node starter/check_first_map.mjs
 ```
 
-It fails if the list names a missing file.
+It fails if the list names a missing file, or if one of these four exists and is not in the list.
 
 Work out the size and put it back in the text, so people know before they download. Search for `routes to this device` in `public/flight.js`. Millcreek's copy is about 17 MB.
 

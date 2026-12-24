@@ -2,7 +2,9 @@
 
 **Required.** Pick the rectangle your atlas will cover. Every later step depends on it, so settle it first.
 
-**Before you begin, do the "Install the tools" part of [page 4](04-setup.md).** This page and the next use QGIS, Python and GDAL. Leave the rest of page 4 until later.
+**Before you begin, do [page 4](04-setup.md).** This page and the next use QGIS, Python, GDAL and your own copy of the code.
+
+**Outside Utah?** [Page 27](27-other-states.md) says what changes in the East, the Northwest, the Southwest, Alaska and Hawaii.
 
 ## Keep the window size
 
@@ -16,13 +18,13 @@ The window is **20 km east to west and 10 km north to south**. Keep that size. I
 | Northwest corner | 431000 E, 4510000 N in Millcreek | **Yes** |
 | Coordinate system | EPSG 26912 (NAD83 / UTM zone 12N) in Millcreek | **Yes** |
 
-If your place is larger, choose the most useful part. If it runs north to south for more than 10 km, this atlas is a poor fit without code changes.
+If your place is larger, choose the most useful part. A canyon that runs north to south works if the part you need is under 10 km long. A longer one is a poor fit without code changes.
 
 ## Pick the northwest corner
 
 You need two numbers in meters: `WEST` (easting) and `TOP` (northing) of the northwest corner.
 
-1. Find your UTM zone. The NAD83 code is 26900 plus the zone number, so zone 13 is EPSG 26913. The starter script accepts zones 4 to 19.
+1. Find your UTM zone. The NAD83 code is 26900 plus the zone number, so zone 13 is EPSG 26913. The starter scripts accept zones 1 to 23, which covers every state and Puerto Rico.
 2. In QGIS, set the project to that EPSG code and draw a 20 × 10 km rectangle over your area.
 3. **Set `TOP` to a multiple of 10,000.** USGS one-meter tiles are 10 km squares on that grid, so one row of tiles then covers your window.
 4. Set `WEST` to a multiple of 1,000. A multiple of 10,000 is better, because you then need only two tiles for each survey.
@@ -36,7 +38,11 @@ Check the choice:
 
 ## Which end is the entrance?
 
-Look at your main road. In Mill Creek Canyon the entrance is at the **west** end, and the tools assume that. If your entrance is at the east end, write that down now. You will change one line in [the route planner](08-route-planner.md) and one in [the LiDAR ride](09-lidar-road-ride.md).
+Look at your main road. Note which end of it visitors arrive at: `west`, `east`, `north` or `south`. Mill Creek Canyon's entrance is at the west end. The route planner measures distances along the road from that end.
+
+## Write your choices down once
+
+Open `starter/area.py` in your copy. Set `WEST`, `TOP`, `EPSG` and `ENTRANCE` now. The other settings are for [page 5](05-terrain.md). Every starter script reads this one file.
 
 ## How map coordinates work
 
@@ -51,17 +57,12 @@ A point 5 km east and 2 km south of the corner is `x = 5000, y = 2000`.
 
 ## Get the window in longitude and latitude
 
-Most data searches want a bounding box in degrees. Run this with your own numbers and keep the result:
+Most data searches want a bounding box in degrees. This prints west, south, east, north for your settings:
 
 ```sh
-python -c '
-from pyproj import Transformer
-WEST, TOP, EPSG = 495000, 4300000, 26913
-t = Transformer.from_crs(EPSG, 4326, always_xy=True)
-print(*[round(v, 4) for v in t.transform_bounds(WEST, TOP-10000, WEST+20000, TOP)], sep=",")
-'
+python starter/area.py
 ```
 
-That prints west, south, east, north. The Colorado Springs test area gives `-105.0576,38.7586,-104.8271,38.8488`.
+The Colorado Springs test area gives `-105.0576,38.7586,-104.8271,38.8488`.
 
 Next: [Find your data](03-find-your-data.md)

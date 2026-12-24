@@ -119,17 +119,20 @@ Each entry is a day of the year, a color and how full the leaves are, from 0 to 
 | Snow line | `snowYear`, in meters | Reload |
 | Tree shapes | `treeShape()` | Reload |
 | Number of trees drawn | `budget` in `growMeshes()` | Test on an older phone |
-| Which vegetation codes belong to a group | `TYPES` in `tools/forest.py` | Run `python -B tools/forest.py pack` |
+| Which kinds of forest belong to a group | `work/tree_groups.csv` | Run `python -B starter/trees.py`, then `python -B tools/forest.py pack` |
 
-The file has room for seven groups of trees, plus one for mixed stands, and all are in use. To add a new kind of tree, reuse a group your area doesn't have:
+### Outside the Utah mountains
 
-1. Pick one with the right shape. Groups 0, 1 and 5 are cones that stay one color. Groups 3, 4 and 6 are rounded and change with the date. Leave 2, aspen, alone if you can. It has a white trunk and also colors mixed stands.
-2. Change its colors in `leafYear`, or in `evergreen` for a cone, and its name in `forestKinds`.
-3. Point your vegetation codes at that group in `TYPES` and run `pack` again. `OTHER`, group 6, gets no trees from LANDFIRE, so use `MAPLE` or `OAK` for leafy trees.
+`starter/trees.py` does this for you, for every forest type LANDFIRE maps in the United States. [Page 7](07-forest.md) has the steps. It works within the seven groups that the files have room for:
 
-We have not tried this for eastern hardwoods. Palms would need a new shape in `treeShape()`.
+- **Each forest type gets a mix, not one group.** Real eastern forests are blends. To keep them from looking like confetti, trees are mixed in patches about 100 m across, and two trees in five differ from their patch.
+- **Larch and bald cypress borrow the `small` group.** It is cone-shaped, and they need a cone that turns gold.
+- **Live oak and tropical trees borrow `oak` or `leafy`,** with one green all year.
+- **East of the Great Plains, maples turn a brighter red.**
 
-The starter script turns seasons off, because these dates describe the Wasatch Range. To turn them on, change `season:false` to `season:true` in `public/app.js`. Ask someone local to check the dates first.
+Leaf dates keep the same shape as Millcreek's and move to your area's dates. NASA records six points in each year: first leaves, half out, full, first fading, half gone and bare. `starter/seasons.py` lines up each date in `leafYear` with the same point in your area's year.
+
+Palms, saguaros and mangroves have no shape of their own yet. They would need one in `treeShape()`.
 
 **Try it:** open the [Huntsville sandbox](https://buschbrian.github.io/canyon-atlas/), press the layers button and choose a season. All of its trees are estimated from LANDFIRE, so you can see how far the free national data goes.
 
@@ -148,4 +151,4 @@ The starter script turns seasons off, because these dates describe the Wasatch R
 
 - A drawn tree is not a surveyed tree. Close crowns merge, and species is a guess from a 30 m map.
 - Colors and dates are typical. They don't follow this year's weather.
-- **Not verified:** nobody has checked the Wasatch dates against conditions near Huntsville.
+- **Not verified:** nobody has checked the Wasatch dates against conditions near Huntsville. That sandbox was made before `seasons.py`.

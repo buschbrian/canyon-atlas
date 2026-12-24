@@ -8,20 +8,17 @@ from pathlib import Path
 import base64
 import csv
 import json
+import re
 
 import numpy as np
 import rasterio
 import shapely as sh
 from PIL import Image
-from pyproj import Transformer
 
-# ---- Change these for your area ----
-WEST, TOP = 431000, 4510000      # northwest corner of the window, in meters
-EPSG = 26912                     # NAD83 / UTM zone of the window
-IN = Path("work")                # dem5.tif, trails.geojson, roads.geojson, places.csv, and lakes.geojson and streams.geojson if you have them
-TRAIL_ID, TRAIL_NAME = "trail_no", "trail_name"   # field names in trails.geojson
+from area import ENTRANCE, EPSG, GATE, TOP, TRAIL_ID, TRAIL_NAME, WEST, to_grid
+
+IN = Path("work")   # dem5.tif, trails.geojson, roads.geojson, places.csv, and lakes.geojson and streams.geojson if you have them
 FEET = 3.28084
-# ------------------------------------
 
 with rasterio.open(IN/"dem5.tif") as src:
     assert src.shape == (2000, 4000) and src.res == (5, 5), "dem5.tif must be 4000 x 2000 cells of 5 m"
@@ -29,7 +26,6 @@ with rasterio.open(IN/"dem5.tif") as src:
     z = src.read(1).astype("f4")
     assert np.isfinite(z).all() and z.min() > -100, "dem5.tif has holes. Add another source or fill them first"
 
-to_grid = Transformer.from_crs(4326, EPSG, always_xy=True)
 window = sh.box(0, 0, 20000, 10000)
 
 
@@ -80,10 +76,15 @@ def agreement(profiles):
     return round(100*len(np.unique(osm_tree.query(points, predicate="dwithin", distance=25)[0]))/len(points)) if osm else 0
 
 
+def tidy(name):
+    """NAMES IN CAPITALS become Names In Capitals. Other names stay as they are."""
+    return re.sub(r"[^\W\d_]+(['\u2019\u02bb][^\W\d_]+)*", lambda m: m[0].capitalize(), name) if name.isupper() else name
+
+
 names = {}
 def trail_key(p):
     key = str(p[TRAIL_ID]).strip()
-    names.setdefault(key, str(p[TRAIL_NAME]).strip().title())
+    names.setdefault(key, tidy(str(p[TRAIL_NAME]).strip()))
     return key
 
 routes = {}
@@ -102,7 +103,8 @@ assert road_parts, "roads.geojson has no line inside the window"
 if len(road_parts) > 1:
     print("Warning: the road is in", len(road_parts), "pieces. Fix this before the route planner or the LiDAR ride.")
 roads = [sh.get_coordinates(p).round().tolist() for p in road_parts]
-start = min((p for r in roads for p in (r[0], r[-1])), key=lambda p: p[0])
+axis, sign = {"west":(0, 1), "east":(0, -1), "north":(1, 1), "south":(1, -1)}[ENTRANCE]
+start = min((p for r in roads for p in (r[0], r[-1])), key=lambda p: sign*p[axis])
 
 places = []
 with open(IN/"places.csv", newline="") as fp:
@@ -112,6 +114,9 @@ with open(IN/"places.csv", newline="") as fp:
         assert 0 <= x <= 20000 and 0 <= y <= 10000, r["name"]+" is outside the window"
         row = [r["name"], r["kind"], x, y, round(float(height(x, y))), r["zone"] or "sites"]
         places.append(row+[r["note"], r["trails"]] if r["kind"] == "PARKING" else row)
+
+assert routes, "There are no trails inside the window. Check work/trails.geojson"
+assert any(p[0] == GATE for p in places), f"GATE is {GATE!r}, but places.csv has: {', '.join(p[0] for p in places)}"
 
 # Named water, if you downloaded it.
 lakes = [[sh.get_coordinates(ring).round().tolist() for ring in (p.exterior, *p.interiors)]

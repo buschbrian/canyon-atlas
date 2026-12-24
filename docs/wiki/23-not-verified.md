@@ -8,11 +8,13 @@ What we did not test, or could not confirm. If you try one of these, add what yo
 |---|---|---|
 | A second LiDAR ride | Nobody has adapted the `canyon` tools to another road. More fixed values may turn up | [9](09-lidar-road-ride.md) |
 | LiDAR trees elsewhere | The scan was not run for a second area | [7](07-forest.md) |
-| A low or coastal area | The test area is between 1,799 and 4,304 m. The starter path has no lower limit above sea level, but we did not try one | [5](05-terrain.md) |
-| Zones other than 12 and 13 | The formula covers UTM zones 4 to 19. We checked positions against pyproj in 12 and 13 | [2](02-choose-your-area.md) |
+| Ground below sea level | Test maps ran from 0 m in Hawaii to 4,304 m in Colorado. We did not try one with ground below zero | [5](05-terrain.md) |
+| Tree mixes outside Utah | They come from the names of forest types. No forester has looked at them | [27](27-other-states.md) |
+| Alaska's 5 m elevation tiles | We found them in the search. The test map used the combined USGS service instead | [3](03-find-your-data.md) |
 | An entrance at the east end, for the LiDAR ride | The same change worked in the route planner. We did not run it in `canyon.py` | 9 |
 | Leaf, grass and snow dates near Huntsville | The sandbox uses the Mill Creek dates | [25](25-trees-and-seasons.md) |
-| Routes from a road to a trail in the test areas | No trail near Colorado Springs met the road line, and most near Huntsville did not. Trail to trail routes worked. Road routes work in Millcreek | [8](08-route-planner.md) |
+| Snow dates from satellites | Compared with one hand-made table and one snow station. Good for open ground, short for forest | [7](07-forest.md) |
+| Routes from a road to a trail | They worked in Millcreek and New Hampshire. Near Colorado Springs no trail met the road line, and near Huntsville most did not | [8](08-route-planner.md) |
 | The `conda` command | Millcreek uses another Python setup | [4](04-setup.md) |
 | Windows | Everything ran on a Mac. WSL should work | 4 |
 | Building CFTree | We did not compile it again | 9 |
