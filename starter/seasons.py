@@ -269,6 +269,11 @@ if __name__ == "__main__":
     trees.dress(looks, table)
     page = Path("public/app.js")
     text = page.read_text().replace("season:false", "season:true")
+    snowy = "'Season colors and snow','Typical for the visit date, not a snow report'"
+    bare = "'Season colors','Typical for the visit date'"
+    here = bare if min(shaded for _, shaded, _ in found["snowYear"]) > z.max()+150 else snowy
+    assert text.count(snowy)+text.count(bare) == 1, "The season choice in public/app.js has changed"
+    text = text.replace(snowy, here).replace(bare, here)
     if most and area[most] > .5:   # The Fall button opens on the best day of the most common leafy trees.
         best = np.interp(PEAK[most], trees.MILL_CREEK, dates)
         text, n = re.subn(r"Fall:'\d\d-\d\d'", (date(2026, 1, 1)+timedelta(days=round(best)-1)).strftime("Fall:'%m-%d'"), text)
