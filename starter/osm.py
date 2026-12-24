@@ -211,7 +211,7 @@ def trails(found):
         while key in ids.values() or key.upper().startswith(("SNO", "1900G")):
             key = "T-"+key
         ids[name] = key
-        rows += [(found[i][1], {TRAIL_ID:key, TRAIL_NAME:name}) for i in groups[name]]
+        rows += [(found[i][1], {TRAIL_ID:key, TRAIL_NAME:name, "source":"OpenStreetMap"}) for i in groups[name]]
     write("trails.geojson", rows)
     blank = sum(g.intersection(WINDOW).length for i, (t, g) in found.items() if is_path(t) and i not in names)
     print(f"Trails: {len(ids)} from OpenStreetMap, {sum(g.intersection(WINDOW).length for g, _ in rows)/MILE:.0f} mi. Another {blank/MILE:.0f} mi of paths have no name and were left out.")
@@ -226,9 +226,19 @@ def plain(name):
     return " ".join(sorted(w.rstrip("s") for w in words if w not in ("trail", "tr", "the", "path", "nrt", "mount", "mountain", "mt", "mtn")))
 
 
+def saved_trails():
+    """The trail lines you collected. An empty list means the agency has none here."""
+    try:
+        return json.loads((WORK/"trails.geojson").read_text())["features"]
+    except (ValueError, KeyError, TypeError):
+        sys.exit("work/trails.geojson is not a trail file, so the download probably failed. Download it again, or delete it to use OpenStreetMap's trails")
+
+
 def lines(found):
     if not AGENCY.exists():
-        assert json.loads((WORK/"trails.geojson").read_text()).get("features"), "work/trails.geojson is empty. Run: python starter/osm.py get"
+        assert saved_trails(), "work/trails.geojson is empty. Run: python starter/osm.py get"
+        if saved_trails()[0]["properties"].get("source") == "OpenStreetMap":
+            sys.exit("These trails already come from OpenStreetMap, so there is nothing to match. Skip this step")
         AGENCY.write_text((WORK/"trails.geojson").read_text())   # The agency's own lines stay here.
     groups, label = defaultdict(list), {}
     for f in json.loads(AGENCY.read_text())["features"]:
@@ -290,7 +300,7 @@ if __name__ == "__main__":
         road(found)
         places()
         own = WORK/"trails.geojson"
-        if own.exists() and not json.loads(own.read_text()).get("features"):
+        if own.exists() and not saved_trails():
             print("work/trails.geojson is empty. The agency has no trails here, so this makes them from OpenStreetMap.")
             own.unlink()
         if not own.exists():
