@@ -9,7 +9,7 @@ Run each script from the root of the repository, in this order:
 | Order | Command | What it does | Page |
 |---|---|---|---|
 | 1 | `python starter/area.py` | Prints your window in longitude and latitude, for data searches | [2](02-choose-your-area.md) |
-| 2 | `python starter/osm.py get` | Gets the road, paths, parking and, if you have none, trails from OpenStreetMap | [3](03-find-your-data.md) |
+| 2 | `python starter/osm.py get` | Gets the road, paths, parking, map names and, if you have none, trails from OpenStreetMap | [3](03-find-your-data.md) |
 | 3 | `python starter/osm.py lines` | Puts agency trails on OpenStreetMap's lines where the names match. Advised | 3 |
 | 4 | `python starter/new_area.py` | Points a fresh copy at your area and clears Millcreek's rules and data. **Run it once** | [5](05-terrain.md) |
 | 5 | `python starter/make_base.py` | Builds the terrain, trails, profiles and places. Run it again after data changes | [6](06-trail-profiles.md) |

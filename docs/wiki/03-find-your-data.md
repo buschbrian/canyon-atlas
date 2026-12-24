@@ -87,6 +87,7 @@ It downloads the window once and writes:
 | `work/roads.geojson` | The main road as one line, without side loops or the second half of a divided section |
 | `work/osm.geojson` | Every mapped path, to check your trail lines against |
 | `work/places_osm.csv` | Parking, trailheads and peaks to choose from |
+| `work/names.csv` | Names to print on the map: up to 12 peaks, 8 lakes and 8 springs. [Page 8](08-route-planner.md#names-on-the-map-optional) says how to edit it |
 | `work/trails.geojson` | Trails made from the named paths. **Only if you did not have this file already, or it was empty** |
 
 If the road name is wrong, it lists the names it found. If the road leaves your window and comes back, it keeps the longest piece and tells you what it left out.
@@ -105,7 +106,9 @@ python starter/osm.py lines
 
 It switches a trail by itself only when the name matches and the lengths agree within about a third. Everything else waits in `work/osm_matches.csv`:
 
-1. Look at each row without `yes`. Open its ways at `https://www.openstreetmap.org/way/NUMBER`.
+A row marked `ok` needs nothing. The agency's line already runs along mapped paths, so it stays.
+
+1. Look at each row with an empty `use` column. Open its ways at `https://www.openstreetmap.org/way/NUMBER`.
 2. If they are the same trail, write `yes` in the `use` column. You can add or remove way numbers.
 3. Run the command again. It lists any trails that used to meet and no longer do.
 

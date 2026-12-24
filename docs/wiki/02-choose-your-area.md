@@ -34,7 +34,7 @@ Check the choice:
 - The whole canyon road and every trail you care about are inside.
 - The window sits in one UTM zone.
 - The trailheads people use most are not at the very edge. Trails are cut at the window.
-- The ground is above sea level. Heights below zero are not supported.
+- No ground is more than 100 m below sea level. The scripts stop if it is.
 
 ## Which end is the entrance?
 

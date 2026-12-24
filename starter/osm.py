@@ -1,4 +1,4 @@
-"""Get trails, the main road, trailheads and peaks from OpenStreetMap. Works in every state.
+"""Get trails, the main road, trailheads and the names of peaks, lakes and springs from OpenStreetMap. Works in every state.
 
 Starter script from the atlas wiki, in docs/wiki/.
 get:    download the window and write work/osm.geojson, work/roads.geojson, work/places_osm.csv and work/names.csv.
@@ -53,8 +53,8 @@ def download():
         return print("Using", SAVED, "from an earlier download. Delete it for a fresh copy.")
     w, s, e, n = BBOX
     query = f"""[out:json][timeout:60][bbox:{s},{w},{n},{e}];
-(way[highway];relation[route~"^(hiking|foot|bicycle|mtb|horse)$"];node[natural=peak];node[highway=trailhead];way[amenity=parking];node[amenity=parking];);
-out tags geom;"""
+(way[highway];relation[route~"^(hiking|foot|bicycle|mtb|horse)$"];node[natural=peak];nwr[natural=spring][name];nwr[natural=water][name];node[highway=trailhead];way[amenity=parking];node[amenity=parking];);
+out geom;"""
     for server in SERVERS:
         try:
             found = fetch(server, urllib.parse.urlencode({"data":query}).encode(), 70)["elements"]
@@ -161,11 +161,29 @@ def road(found):
         print("  Left out pieces of", ", ".join(map(str, left)), "m that are not connected to it inside the window.")
 
 
+def spot(e):
+    """Size, name, kind and place of a lake or spring, inside the window."""
+    kind = "spring" if e["tags"]["natural"] == "spring" else "lake"
+    parts = [m["geometry"] for m in e.get("members", []) if m.get("role") != "inner" and m.get("geometry")] or [e.get("geometry") or [e]]
+    if "lat" not in parts[0][0]:   # A lake drawn in parts, from the backup server, which leaves out its shape.
+        return None
+    shapes = [sh.LineString(meters(part)) if len(part) > 1 else sh.Point(meters(part)[0]) for part in parts]
+    shape = sh.make_valid(sh.union_all(sh.get_parts(sh.polygonize(shapes))))   # A shore is often mapped in several pieces.
+    shape = sh.intersection(sh.union_all(shapes) if shape.is_empty else shape, WINDOW)
+    if shape.is_empty:
+        return None
+    at = shape.representative_point()
+    return round(shape.area), e["tags"]["name"], kind, round(at.x-WEST), round(TOP-at.y)
+
+
 def places():
-    """Parking, trailheads and peaks to choose from. A person decides what goes in places.csv."""
-    rows, tall = [], {}
+    """Parking, trailheads and peaks to choose from, and labels for the map. A person decides what goes in places.csv."""
+    rows, tall, water = [], {}, []
     for e in json.loads(SAVED.read_text())["elements"]:
         t = e.get("tags", {})
+        if t.get("natural") in ("spring", "water") and t.get("name"):
+            water.append(spot(e))
+            continue
         kind = "PARKING" if t.get("amenity") == "parking" else "TRAILHEAD" if t.get("highway") == "trailhead" else "peak" if t.get("natural") == "peak" else None
         if not kind or kind == "peak" and not t.get("name") or t.get("access") in ("private", "no"):
             continue
@@ -184,10 +202,13 @@ def places():
     print("Places to choose from:", ", ".join(f"{sum(r[1] == k for r in rows)} {k.lower()}" for k in ("PARKING", "TRAILHEAD", "peak")), "in work/places_osm.csv")
     if NAMED.exists():
         return
-    labels = []   # The highest peaks, a kilometer or more apart. A person can edit this list.
-    for r in sorted((r for r in rows if r[1] == "peak"), key=lambda r: -tall[r[0]]):
-        if len(labels) < 12 and all(np.hypot(r[7]-x, r[8]-y) > 1000 for *_, x, y in labels):
-            labels.append([r[0], "peak", r[7], r[8]])
+    labels = []   # The highest peaks, largest lakes and named springs, set apart from each other. A person can edit this list.
+    peaks = [(tall[r[0]], r[0], "peak", r[7], r[8]) for r in rows if r[1] == "peak"]
+    for kind, most, apart in ("peak", 12, 1000), ("lake", 8, 500), ("spring", 8, 300):
+        for _, name, _, x, y in sorted((r for r in peaks+water if r and r[2] == kind), key=lambda r: (-r[0], len(r[1]), r)):
+            same = [r for r in labels if r[1] == kind]
+            if len(same) < most and all(name != r[0] and np.hypot(x-r[2], y-r[3]) > apart for r in same):
+                labels.append([name, kind, x, y])
     with open(NAMED, "w", newline="") as fp:
         out = csv.writer(fp)
         out.writerow(["name", "kind", "x", "y"])
@@ -267,6 +288,15 @@ def lines(found):
     names = titles(found)
     inside = {i:g.intersection(WINDOW) for i, (t, g) in found.items() if is_path(t) and g.intersects(WINDOW)}
     if not MATCHES.exists():
+        # A path that shares its name with several agency trails goes to the nearest one.
+        named = defaultdict(list)
+        for i, line in inside.items():
+            spots = sh.line_interpolate_point(line if line.geom_type == "LineString" else max(sh.get_parts(line), key=sh.length), np.linspace(0, 1, 20), normalized=True)
+            away = {k:float(sh.distance(spots, g).mean()) for k, g in agency.items()
+                    if (k.upper() in numbers(found[i][0]) or i in names and plain(names[i]) == plain(label[k]) != "") and line.distance(g) < 1000}
+            if away:
+                named[min(away, key=away.get)].append(i)
+        mapped = sh.union_all(list(inside.values())).buffer(25)
         with open(MATCHES, "w", newline="") as fp:
             out = csv.writer(fp)
             out.writerow("use trail_no trail_name agency_mi osm_mi why osm_names ways".split())
@@ -274,13 +304,16 @@ def lines(found):
                 old = g.intersection(WINDOW).length
                 if old < 30:
                     continue
-                same = [i for i in inside if (k.upper() in numbers(found[i][0]) or i in names and plain(names[i]) == plain(label[k]) != "") and inside[i].distance(g) < 1000]
+                same = named[k]
                 near = [i for i in inside if inside[i].intersection(g.buffer(60)).length > .6*inside[i].length and inside[i].length > 50]
                 pick = same or near
                 new = sum(inside[i].length for i in pick)
                 sure = bool(same) and .75 < new/old < 1.33
                 why = "same name or number" if sure else "same name or number, but the length differs" if same else "close by, no matching name" if near else "nothing nearby"
-                out.writerow(["yes" if sure else "", k, label[k], f"{old/MILE:.2f}", f"{new/MILE:.2f}", why,
+                fits = not sure and g.intersection(WINDOW).intersection(mapped).length > .9*old
+                if fits:
+                    why = "already within 25 m of mapped paths"
+                out.writerow(["yes" if sure else "ok" if fits else "", k, label[k], f"{old/MILE:.2f}", f"{new/MILE:.2f}", why,
                               "; ".join(sorted({names.get(i, "no name") for i in pick})), " ".join(map(str, pick))])
     rows, source, drawn = [], {}, {}
     for r in csv.DictReader(open(MATCHES)):
@@ -295,7 +328,9 @@ def lines(found):
     (WORK/"line_sources.json").write_text(json.dumps(source))
     total = sum(g.intersection(WINDOW).length for g in agency.values())
     print(f"{len(drawn)} of {len(agency)} trails now follow OpenStreetMap, {100*sum(agency[k].intersection(WINDOW).length for k in drawn)/total:.0f}% of the miles.")
-    print("Rows without yes in", MATCHES, "need a person. Look at each way at https://www.openstreetmap.org/way/NUMBER, write yes, and run this again.")
+    if fine := sum(r["use"].strip().lower() == "ok" for r in csv.DictReader(open(MATCHES))):
+        print(f"{fine} more already sit on mapped paths, so they keep the agency's line. They say ok.")
+    print("Blank rows in", MATCHES, "need a person. Look at each way at https://www.openstreetmap.org/way/NUMBER, write yes, and run this again.")
     final = {k:drawn.get(k, g) for k, g in agency.items()}
     for a in final:
         for b in final:

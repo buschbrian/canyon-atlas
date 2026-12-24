@@ -8,7 +8,8 @@ What we did not test, or could not confirm. If you try one of these, add what yo
 |---|---|---|
 | A second LiDAR ride | Nobody has adapted the `canyon` tools to another road. More fixed values may turn up | [9](09-lidar-road-ride.md) |
 | LiDAR trees elsewhere | The scan was not run for a second area | [7](07-forest.md) |
-| Ground below sea level | Test maps ran from 0 m in Hawaii to 4,304 m in Colorado. We did not try one with ground below zero | [5](05-terrain.md) |
+| Ground well below sea level | The scripts accept ground down to 100 m below. We tried 0.2 m below in Florida, and a made-up surface down to 20 m below | [5](05-terrain.md) |
+| Fall color in Florida | The date on the test map comes from travel and news guides, not from anyone there | [7](07-forest.md) |
 | Tree mixes outside Utah | They come from the names of forest types. No forester has looked at them | [27](27-other-states.md) |
 | Alaska's 5 m elevation tiles | We found them in the search. The test map used the combined USGS service instead | [3](03-find-your-data.md) |
 | An entrance at the east end, for the LiDAR ride | The same change worked in the route planner. We did not run it in `canyon.py` | 9 |

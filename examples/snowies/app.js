@@ -167,7 +167,7 @@ function trailDetail(){
  let upper=['1319','1900G5A'].includes(selected)||parking.some(([p])=>p[5]==='upper'||p[5]==='gate')
  let multi=r.profiles.length>1
  return '<div class="trail"><button class="x" id="clear" aria-label="Back to all trails">×</button><div class="caps">'+(r.bst?(r.bst==='main'?'Bonneville Shoreline':'BST access')+(r.sourceID?' · '+r.sourceID:''):selected==='Lambs'?'Utah trails':selected)+'</div><h2>'+r.name+'</h2>'+
- (r.osm<75&&!selected.startsWith('SNO')?'<p class="notice">'+(r.osm?'Only '+r.osm+'% of this line comes from OpenStreetMap. The rest':'This line')+' comes from the land agency and can sit well away from the real trail.</p>':'')+
+ (r.osm<75&&!selected.startsWith('SNO')?'<p class="notice">Only '+r.osm+'% of this line runs near a path on OpenStreetMap. '+(r.own?'Part of it':'It')+' comes from the land agency and can sit well away from the real trail.</p>':'')+
  (multi||r.clip?'<p class="sub">'+(multi?r.mi.toFixed(2)+' mi across '+r.profiles.length+' separate parts. No connection assumed. ':'')+(r.clip?'Cut by the map edge.':'')+'</p>':'')+
  profileHTML()+'<div class="line trailbuttons"><button class="action" id="focus">Fit '+(multi?'section':'trail')+'</button><button class="textbtn" id="locate">Center on point</button></div>'+trailTools()+
  roadNote(upper)+routeAdvice(selected)+
@@ -181,7 +181,7 @@ function trailDetail(){
 }
 function placeRow(i){
  const [name,kind,x,y,m,zone]=D.places[i]
- const q=dayRules(date),txt=kind==='PARKING'?(zone==='gate'?'Gate':zone==='upper'?(q.blocked?'No drive-up':'Check gate'):'Lower'):kind==='PICNIC SITE'?(picnic[name]?picnic[name].length+' group':'Picnic'):'Trailhead'
+ const q=dayRules(date),txt=kind==='PARKING'?(zone==='gate'?'Gate':zone==='upper'?(q.blocked?'No drive-up':'Check gate'):'Parking'):kind==='PICNIC SITE'?(picnic[name]?picnic[name].length+' group':'Picnic'):'Trailhead'
  return '<button data-p="'+i+'" class="row '+(place===i?'chosen':'')+'"><b>'+name+'</b><span>'+txt+'</span><i>›</i></button>'
 }
 function zoneOf(p){
@@ -503,7 +503,7 @@ function modeClick(b){
  if(b.dataset.compare){visible.osm=!visible.osm;b.setAttribute('aria-pressed',visible.osm);b.textContent=visible.osm?'Hide OSM reference':'Compare OSM lines';paint()}
 }
 function evidence(k){
- return '<details class="more evidence"><summary>Trail alignment</summary><p>'+R[k].osm+'% of this line comes from OpenStreetMap. Names and numbers come from the land agency. Neither one shows that a trail is open.</p><p>'+link('osm')+'</p></details>'
+ return '<details class="more evidence"><summary>Trail alignment</summary><p>'+(R[k].own?R[k].own+'% of this line comes from OpenStreetMap'+(R[k].own<100?' and the rest from the land agency':''):'This line comes from the land agency. '+R[k].osm+'% of it runs within 25 m of a path on OpenStreetMap')+'. Names and numbers come from the land agency. None of this shows that a trail is open.</p><p>'+link('osm')+'</p></details>'
 }
 function drawNetwork(m,legend){
  if(era!=='relief'&&tab!=='Land'&&!overlay)return

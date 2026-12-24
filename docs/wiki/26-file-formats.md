@@ -29,6 +29,7 @@ northing = TOP - y         y from 0 to 10000
 | Mill Creek Canyon | 431000 | 4510000 | 26912 |
 | Huntsville | 420000 | 4570000 | 26912 |
 | Big Snowy Mountains | 610000 | 5188000 | 26912 |
+| Ocala National Forest | 421000 | 3236000 | 26917 |
 
 ## Trees
 
@@ -112,7 +113,7 @@ The first part of any chunk is a fair sample that leans toward taller trees. To 
 
 `data.js` sets `D` and `raw`, plus a few names for historic maps. `D` holds the features below. `raw` is the terrain, already decoded from base64 into a text string with one character for each byte.
 
-- 801 × 401 heights as little-endian uint16, in whole meters
+- 801 × 401 heights as little-endian uint16. **There are two kinds.** Mill Creek, Huntsville and the Big Snowies store whole meters. Ocala and any map made with the current scripts store tenths of a meter above −100 m: `height = value / 10 - 100`
 - Row by row from the northwest corner, 25 m apart. The first is at `x = 0, y = 0` and the last at `x = 20000, y = 10000`
 
 The map draws two triangles in each 25 m cell. `elev(x, y)` in `app.js` reads a height the same way, so use it to place anything on the ground.
@@ -127,7 +128,9 @@ import numpy as np
 text = Path("public/data.js").read_text()
 D = json.loads(re.search(r"^const D=(.*)$", text, re.M)[1].rstrip(";"))
 raw = base64.b64decode(re.search(r'const raw=atob\("([^"]+)"\)', text)[1])
-mesh = np.frombuffer(raw, "<u2").reshape(401, 801)   # meters. mesh[row, column], 25 m apart
+mesh = np.frombuffer(raw, "<u2").reshape(401, 801)   # mesh[row, column], 25 m apart
+if "v/10-100" in Path("public/app.js").read_text():
+    mesh = mesh/10-100   # The newer kind. Now both are in meters.
 print(mesh.min(), "to", mesh.max(), "m,", len(D["routes"]), "trails")
 ```
 

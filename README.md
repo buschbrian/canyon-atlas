@@ -33,6 +33,7 @@ Open one and play with it. They are not official, and nobody has checked their t
 |---|---|
 | [Ogden Canyon and Huntsville, Utah](https://buschbrian.github.io/canyon-atlas/) | The first copy. It uses the Mill Creek leaf and snow dates. [Notes](examples/huntsville/README.md) |
 | [Big Snowy Mountains, Montana](https://buschbrian.github.io/canyon-atlas/snowies/) | Local leaf and snow dates, fall brush and live snow depth. [Notes](examples/snowies/README.md) |
+| [Ocala National Forest, Florida](https://buschbrian.github.io/canyon-atlas/ocala/) | Nearly flat ground, springs, and fall color in late November. [Notes](examples/ocala/README.md) |
 
 ## See the example
 

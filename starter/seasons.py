@@ -12,6 +12,8 @@ from pathlib import Path
 import csv
 import json
 import re
+import sys
+import time
 import urllib.parse
 import urllib.request
 
@@ -23,11 +25,11 @@ from rasterio.transform import from_origin
 from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform_bounds
 
-from area import BBOX, EPSG, TOP, WEST, to_degrees
+from area import BBOX, COLOR, EPSG, TOP, WEST, to_degrees
 import trees
 
 YEARS = range(date.today().year-5, date.today().year+1)
-SAVED = Path("work/satellite.npz")
+SAVED, LEAVES = Path("work/satellite.npz"), Path("work/leaves.json")   # Kept from the first run. Delete them for fresh data.
 BANDS = ["red", "green", "nir", "swir16", "scl"]
 ROWS, COLS, CELL = 50, 100, 200   # Cells of 200 m, so each picture's small preview is enough.
 OPTIONS = {"GDAL_DISABLE_READDIR_ON_OPEN":"EMPTY_DIR", "GDAL_HTTP_MAX_RETRY":"3", "GDAL_HTTP_RETRY_DELAY":"1", "VSI_CACHE":"TRUE"}
@@ -113,10 +115,20 @@ def leaf_record(leafy):
                  "endDate":f"A{YEARS[-1]}001", "kmAboveBelow":5, "kmLeftRight":10}
         request = urllib.request.Request("https://modis.ornl.gov/rst/api/v1/MCD12Q2/subset?"+urllib.parse.urlencode(query),
                                          headers={"Accept":"application/json", "User-Agent":"atlas-builder"})
-        return json.load(urllib.request.urlopen(request, timeout=120))
+        for wait in (5, 20, None):   # The service is often busy for a moment.
+            try:
+                return json.load(urllib.request.urlopen(request, timeout=60))
+            except (OSError, ValueError):
+                if wait is None:
+                    raise
+                time.sleep(wait)
 
-    with ThreadPoolExecutor(6) as pool:
-        found = list(pool.map(ask, PHASES))
+    if LEAVES.exists():
+        found = json.loads(LEAVES.read_text())
+    else:
+        with ThreadPoolExecutor(6) as pool:
+            found = list(pool.map(ask, PHASES))
+        LEAVES.write_text(json.dumps(found))
     size, rows, cols = found[0]["cellsize"], found[0]["nrows"], found[0]["ncols"]
     x = float(found[0]["xllcorner"])+(np.arange(cols)+.5)*size
     y = float(found[0]["yllcorner"])+(np.arange(rows)[::-1]+.5)*size
@@ -226,6 +238,21 @@ if __name__ == "__main__":
     else:
         print("Too few plants here drop their leaves, so the leaf dates stay as they were")
 
+    dates = found.get("leaves", trees.MILL_CREEK)
+    most = max((g for k, g in enumerate(trees.GROUPS) if k not in stays), key=area.get, default=None)
+    if COLOR and most:   # Move the fall dates to the day someone gave. Spring stays as the satellites saw it.
+        best = (date(2026, *map(int, COLOR.split("-")))-date(2026, 1, 1)).days+1
+        fading, half, bare = (d+best-PEAK[most] for d in trees.MILL_CREEK[3:])
+        if bare > 356:   # The year ends with bare trees, so a late fall is a short one.
+            part = (PEAK[most]-trees.MILL_CREEK[4])/(trees.MILL_CREEK[5]-trees.MILL_CREEK[4])
+            half, bare = (best-part*356)/(1-part), 356
+        if best > 349 or not dates[2] < fading < half:
+            sys.exit("COLOR in starter/area.py has to be between late summer and December 15, after the leaves are full")
+        dates = found["leaves"] = [*dates[:3], fading, half, bare]
+        print("Fall colors moved to", plain_date(best), "from COLOR in starter/area.py")
+    elif record and BBOX[3] < 32 and dates[4] < 288:
+        sys.exit("The leaf record is too early to be true this far south. Ask someone local when color is best, put the day in COLOR in starter/area.py and run this again")
+
     days, cells = pictures()
     print(len(days), "pictures clear enough to use")
     red, green, nir, swir = (np.where(cells[:, b] > 0, cells[:, b], np.nan).astype("f4") for b in range(4))
@@ -247,9 +274,13 @@ if __name__ == "__main__":
     trees.dress(looks, table)
     page = Path("public/app.js")
     text = page.read_text().replace("season:false", "season:true")
-    most = max((g for k, g in enumerate(trees.GROUPS) if k not in stays), key=area.get)
-    if area[most] > .5:   # The Fall button opens on the best day of the most common leafy trees.
-        best = np.interp(PEAK[most], trees.MILL_CREEK, dates if record else trees.MILL_CREEK)
+    snowy = "'Season colors and snow','Typical for the visit date, not a snow report'"
+    bare = "'Season colors','Typical for the visit date'"
+    here = bare if min(shaded for _, shaded, _ in found["snowYear"]) > z.max()+150 else snowy
+    assert text.count(snowy)+text.count(bare) == 1, "The season choice in public/app.js has changed"
+    text = text.replace(snowy, here).replace(bare, here)
+    if most and area[most] > .5:   # The Fall button opens on the best day of the most common leafy trees.
+        best = np.interp(PEAK[most], trees.MILL_CREEK, dates)
         text, n = re.subn(r"Fall:'\d\d-\d\d'", (date(2026, 1, 1)+timedelta(days=round(best)-1)).strftime("Fall:'%m-%d'"), text)
         assert n == 1, "seasonDays in public/app.js has changed"
         print("Most color around", plain_date(best))

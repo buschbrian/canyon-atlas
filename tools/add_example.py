@@ -43,17 +43,17 @@ assert a == b == c == 1, "index.html has changed"
 edit("app.js", ("Markers show the general area. Use signed spaces only. No reserved spots or live counts.", "Markers show the general area. Nobody has checked parking on the ground.", 1),
      ("Approximate area only. Follow posted signs for legal spaces. No live occupancy or reserved parking.", "Approximate area only.", 1))
 sources = folder/"work/line_sources.json"
-if sources.exists():   # Show the share of each line that came from OpenStreetMap, not how close it runs to a mapped path.
+if sources.exists():   # "osm" is how much of a line runs near a mapped path. "own" is how much of it was drawn from OpenStreetMap.
     share = json.loads(sources.read_text())
     text = (dest/"data.js").read_text()
     data, end = json.JSONDecoder().raw_decode(text, len("const D="))
     for key, route in data["routes"].items():
-        route["osm"] = share[key]
+        route["own"] = share[key]
     (dest/"data.js").write_text("const D="+json.dumps(data, separators=(",", ":"), ensure_ascii=False)+text[end:])
     edit("app.js", ("Alignment uncertain. Only '+r.osm+'% of profile samples are near a mapped community path. Check the route before relying on this line.",
-                    "'+(r.osm?'Only '+r.osm+'% of this line comes from OpenStreetMap. The rest':'This line')+' comes from the land agency and can sit well away from the real trail.", 1),
+                    "Only '+r.osm+'% of this line runs near a path on OpenStreetMap. '+(r.own?'Part of it':'It')+' comes from the land agency and can sit well away from the real trail.", 1),
          ("+R[k].osm+'% of profile points lie within 25 m of a mapped OpenStreetMap path. This does not establish permission or continuity.",
-          "+R[k].osm+'% of this line comes from OpenStreetMap. Names and numbers come from the land agency. Neither one shows that a trail is open.", 1))
+          "+(R[k].own?R[k].own+'% of this line comes from OpenStreetMap'+(R[k].own<100?' and the rest from the land agency':''):'This line comes from the land agency. '+R[k].osm+'% of it runs within 25 m of a path on OpenStreetMap')+'. Names and numbers come from the land agency. None of this shows that a trail is open.", 1))
 # Test maps share one web address, so each keeps its saved copy apart.
 edit("sw.js", ("const prefix='canyon-atlas-'", f"const prefix='{name}-sandbox-'", 1))
 edit("flight.js", ("const offlineName='canyon-atlas-'", f"const offlineName='{name}-sandbox-'", 1), ("'savedOffline'", f"'{name}Saved'", 4),

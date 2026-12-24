@@ -72,12 +72,12 @@ There are only two tree models, built in code in `treeShape()`:
 | Shape | Used for | Triangles |
 |---|---|---|
 | Two stacked cones | Conifers, spruce and fir, pinyon and juniper | 14 |
-| A rounded crown on a trunk | Aspen, maple, oak and other trees | 33 |
+| A rounded crown on a trunk | Aspen, maple, oak and other trees. Also pines in the South, made narrower | 33 |
 
 The graphics card copies each shape many thousands of times in one go. This is called instancing. Each copy gets a position and one packed number, and a small program on the card, the shader, does the rest:
 
 - turns the tree and changes its width a little, so no two look stamped
-- sets its height, stretched 1.45 times like the terrain
+- sets its height, stretched 1.45 times. In flat country the terrain is stretched more than the trees
 - looks up its group's color for the date, slightly lighter or darker for each tree
 - narrows the crown when leaves are off
 - lights it from the northwest, or from the real sun when **Sun and shade** is on
