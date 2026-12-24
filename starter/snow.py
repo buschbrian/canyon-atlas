@@ -15,6 +15,8 @@ import shapely as sh
 from area import TOP, WEST, to_grid
 
 APP, FEEDS, HOST = Path("public/app.js"), Path("public/conditions.js"), Path("public/staticwebapp.config.json")
+if 'data-nav="Weather"' not in Path("public/index.html").read_text():
+    sys.exit("The Weather tab is off. Run starter/weather.py first")
 SERVICE = "https://wcc.sc.egov.usda.gov"
 NEAR = 15000   # A station farther than this from the window says little about it.
 WINDOW = sh.box(WEST, TOP-10000, WEST+20000, TOP)
@@ -55,11 +57,11 @@ feeds, b = re.subn(r"^async function loadWinter\(\)\{\n.*?^\}$", lambda m: """as
  Winter.loading=false;updateWinter()
 }""", feeds, flags=re.S | re.M)
 assert a == b == clock == 1, "public/conditions.js has changed. Follow page 11 by hand"
-if 'id="snowBody"' not in app:
-    after = " '<p class=\"sub\">Forecasts reflect a grid area, not a trail surface.</p>'"
-    assert app.count(after) == 1, "public/app.js has changed. Follow page 11 by hand"
-    links = " &nbsp; ".join(f'<a href="{SERVICE}/nwcc/site?sitenum={r["id"].split(":")[0]}" target="_blank" rel="noopener">{r["name"]} station ↗</a>' for r in rows)
-    app = app.replace(after, after+"+\n '<section class=\"sensor\"><div class=\"caps\">Snow on the ground now</div><div id=\"snowBody\">'+snowBody()+'</div>"
+app = re.sub(r"\+\n '<section class=\"sensor\"><div class=\"caps\">Snow on the ground now.*?</section>'", "", app)   # From an earlier run.
+after = " '<p class=\"sub\">Forecasts reflect a grid area, not a trail surface.</p>'"
+assert app.count(after) == 1 and 'id="snowBody"' not in app, "public/app.js has changed. Follow page 11 by hand"
+links = " &nbsp; ".join(f'<a href="{SERVICE}/nwcc/site?sitenum={r["id"].split(":")[0]}" target="_blank" rel="noopener">{r["name"]} station ↗</a>' for r in rows)
+app = app.replace(after, after+"+\n '<section class=\"sensor\"><div class=\"caps\">Snow on the ground now</div><div id=\"snowBody\">'+snowBody()+'</div>"
                       "<p class=\"sub\">Each station measures one spot. Depth on a trail can differ a lot.</p><p>"+links.replace("'", "\\'")+"</p></section>'")
 if SERVICE not in host:
     host = host.replace("connect-src 'self'", "connect-src 'self' "+SERVICE)

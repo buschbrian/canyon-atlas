@@ -38,7 +38,7 @@ Both files are gzip. All numbers are little-endian. After unzipping, `trees.bin`
 |---|---|---|
 | 0 to 19 | 5 × uint32 | Tree count, count from LiDAR, 40 columns, 20 rows, 22 percent |
 | 20 to 3219 | 800 × uint32 | Trees in each 512 m chunk, row by row from the northwest |
-| 3220 to 323219 | 320,000 × uint8 | Vegetation group on an 800 × 400 grid of 25 m cells. 7 means mixed |
+| 3220 to 323219 | 320,000 × uint8 | Vegetation group on an 800 × 400 grid of 25 m cells. 7 means mixed. Leafy shrubs use a tree group, so a cell with a group can have no trees |
 | 323220 on | 4 byte planes | The first trees of every chunk |
 
 `grove.bin` has only byte planes, for the rest of the trees. Each chunk's share in `trees.bin` is `floor((count × 22 + 99) / 100)`.
@@ -106,7 +106,7 @@ The first part of any chunk is a fair sample that leans toward taller trees. To 
 
 `treeLook(group, day)` in `forest.js` returns the color and leaf fullness for a day of the year. It blends `leafYear` in plain RGB between the two nearest dates. Groups 0, 1 and 5 keep the one color in `evergreen`, unless `starter/trees.py` gave a group to larch or an evergreen broadleaf tree.
 
-`canopy.webp` is gray crown shading, with tree cover as its transparency. Multiply it by the group color to paint the ground. To match the map exactly, first brighten the color 1.32 times, average aspen and conifer in mixed cells, and draw the result at 90 percent. `dressForest()` and `paintForest()` do this.
+`canopy.webp` is gray crown shading, with the cover of trees and leafy shrubs as its transparency. Multiply it by the group color to paint the ground. To match the map exactly, first brighten the color 1.32 times, average aspen and conifer in mixed cells, and draw the result at 90 percent. `dressForest()` and `paintForest()` do this.
 
 ## Terrain
 

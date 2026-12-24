@@ -25,7 +25,7 @@ Every Millcreek-specific value we found, and how to change it. Search for the te
 | Terrain, trails, road, places | `public/data.js`, `public/relief.jpg` | `starter/make_base.py` |
 | Trees and canopy | `trees.bin`, `grove.bin`, `canopy.webp` | [Page 7](07-forest.md) |
 | Kinds of tree | `work/tree_groups.csv`, which replaces `TYPES` in `tools/forest.py` | `starter/trees.py`, then check it by hand |
-| Slope, joins, peak names | `slope.png`, `outdoors.js`, `NAMES` in `tools/outdoors.py` | [Page 8](08-route-planner.md) |
+| Slope, joins, peak names | `slope.png`, `outdoors.js`, `work/names.csv` | [Page 8](08-route-planner.md) |
 | `Winter Gate` | `tools/outdoors.py`, `public/app.js`, `public/outings.js` | Done by the starter script with `GATE` |
 | Leaf, grass and snow dates | `leafYear`, `dryYear`, `snowYear` in `public/forest.js` | `starter/seasons.py`, or by hand. Off until then |
 | Date of the Fall button | `seasonDays` in `public/app.js` | `starter/seasons.py` |
