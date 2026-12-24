@@ -30,11 +30,11 @@ def shapes(name):
     """Properties and shape of everything in a downloaded file, on the map grid, cut to the area."""
     path = WORK/name
     for f in json.loads(path.read_text())["features"] if path.exists() else []:
-        if f["geometry"]:
+        if f.get("geometry"):
             g = sh.transform(sh.force_2d(sh.geometry.shape(f["geometry"])), lambda a: np.column_stack(to_grid.transform(*a.T)))
             g = sh.intersection(sh.make_valid(g), HERE)
             if not g.is_empty:
-                yield f["properties"], g
+                yield f.get("properties") or {}, g
 
 
 def longest(lines, most):
@@ -114,10 +114,10 @@ def write():
     blank = sum(g.length for i, (t, g) in found.items() if osm.is_path(t) and i not in names)
     out += ["## Trails", ""]
     if len(agency) < len(listed_trails):
-        out += [f"**{len(listed_trails)-len(agency)} lines in `work/trails.geojson` have no `{TRAIL_ID}` or `{TRAIL_NAME}` field.** The fields are: {', '.join(listed_trails[0][0]) or 'none'}. Set `TRAIL_ID` and `TRAIL_NAME` in `starter/area.py`, then run `starter/brief.py` again.", ""]
+        out += [f"**{len(listed_trails)-len(agency)} lines in `work/trails.geojson` have no `{TRAIL_ID}` or `{TRAIL_NAME}` field.** The fields in the file are: {', '.join(sorted({k for p, _ in listed_trails for k in p})) or 'none'}. Set `TRAIL_ID` and `TRAIL_NAME` in `starter/area.py`, or give those lines a number and a name. Then run `starter/brief.py` again. Later steps stop without them.", ""]
     if agency:
         top, n, m = longest(agency, 25)
-        out += [f"**From the Forest Service, or your own trail file:** {n} trails, {miles(m)}."+(" The longest 25:" if n > 25 else ""), "", *table(["Trail (number)", "Inside the area"], [(a, miles(b)) for a, b in top])]
+        out += [f"**From the Forest Service, or your own trail file:** {n} trail{'s'*(n != 1)}, {miles(m)}."+(" The longest 25:" if n > 25 else ""), "", *table(["Trail (number)", "Inside the area"], [(a, miles(b)) for a, b in top])]
     out += [f"**OpenStreetMap:** {many} named trails, {miles(total)}, and {miles(blank)} of paths and dirt tracks without a name."+(" The longest 15:" if many > 15 else ""), "",
             *table(["Trail", "Inside the area"], [(a, miles(b)) for a, b in mapped]), "Being on a map does not make a trail open to the public.", ""]
 
