@@ -20,7 +20,7 @@ Flight.start=(route,name)=>{
   playing:!matchMedia('(prefers-reduced-motion:reduce)').matches,held:{cam,tilt,angle,zoom,x0,y0,scale:land.scale.z},eye:null,last:0})
  Flight.camera??=new THREE.PerspectiveCamera(52,1,8,26000)
  era='relief';tilt=true;angle=0;zoom=30;cam=Flight.camera
- land.scale.z=flightRise/1.45
+ land.scale.z=skirt.scale.z=flightRise/1.45
  for(const s of [scene,Forest.front].filter(Boolean))s.fog=new THREE.Fog('#dce7e8',2600,12500)
  ribbon(route.pts)
  document.body.classList.add('flying','full')
@@ -32,7 +32,7 @@ Flight.stop=()=>{
  if(!Flight.on)return
  cancelAnimationFrame(Flight.frame);Flight.on=false
  const v=Flight.held
- cam=v.cam;tilt=v.tilt;angle=v.angle;zoom=v.zoom;x0=v.x0;y0=v.y0;land.scale.z=v.scale
+ cam=v.cam;tilt=v.tilt;angle=v.angle;zoom=v.zoom;x0=v.x0;y0=v.y0;land.scale.z=v.scale;skirt.scale.z=1
  for(const s of [scene,Forest.front].filter(Boolean))s.fog=null
  if(Flight.ribbon){Flight.ribbon.removeFromParent();Flight.ribbon.geometry.dispose()}
  document.body.classList.remove('flying','full')

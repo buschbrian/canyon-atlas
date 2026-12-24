@@ -112,7 +112,7 @@ The first part of any chunk is a fair sample that leans toward taller trees. To 
 
 `data.js` sets `D` and `raw`, plus a few names for historic maps. `D` holds the features below. `raw` is the terrain, already decoded from base64 into a text string with one character for each byte.
 
-- 801 × 401 heights as little-endian uint16, in whole meters
+- 801 × 401 heights as little-endian uint16. **There are two kinds.** Mill Creek, Huntsville and the Big Snowies store whole meters. Maps made with the current scripts store tenths of a meter above −100 m: `height = value / 10 - 100`
 - Row by row from the northwest corner, 25 m apart. The first is at `x = 0, y = 0` and the last at `x = 20000, y = 10000`
 
 The map draws two triangles in each 25 m cell. `elev(x, y)` in `app.js` reads a height the same way, so use it to place anything on the ground.
@@ -131,7 +131,7 @@ mesh = np.frombuffer(raw, "<u2").reshape(401, 801)   # meters. mesh[row, column]
 print(mesh.min(), "to", mesh.max(), "m,", len(D["routes"]), "trails")
 ```
 
-It prints `1354 to 3115 m, 54 trails`.
+It prints `1354 to 3115 m, 54 trails`. If `public/app.js` contains `v/10-100`, the file is the newer kind. Then use `mesh = mesh/10-100`.
 
 ## Trails, road and places
 

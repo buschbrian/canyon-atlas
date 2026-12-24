@@ -16,6 +16,7 @@
 | **Which end of the road is the entrance** | `ENTRANCE` in `starter/area.py`, [page 2](02-choose-your-area.md) |
 | **Map zone, time zone and sun** | `EPSG` and `TIMEZONE` in `starter/area.py` |
 | **Forecast office** | `starter/weather.py`, [page 11](11-live-feeds.md) |
+| **Flat ground.** Small rises don't show, and slope angle means little | `starter/new_area.py` stretches heights and takes the slope layer out, [page 5](05-terrain.md) |
 | **Elevation** | One-meter tiles in most places. Alaska uses 5 m, [page 3](03-find-your-data.md) |
 | **The word "canyon"** | `new_area.py` takes it out of the page |
 
@@ -23,7 +24,9 @@
 
 **Northeast and Great Lakes.** Forests are blends of maple, birch, beech, spruce and hemlock. Many trails belong to state parks, so expect to start from OpenStreetMap and then compare with the park's own map.
 
-**Southeast and Ozarks.** Mostly oak and hickory, which turn late and brown. Snow is rare or absent, and the script leaves it out by itself. If you have no avalanche terrain, take the avalanche text out too ([page 8](08-route-planner.md)).
+**Southeast and Ozarks.** Mostly oak and hickory, which turn late and brown. Snow is rare or absent, and the script leaves it out by itself. If your area is steep, take the avalanche text out yourself ([page 8](08-route-planner.md)).
+
+**Florida and the Gulf Coast.** Nearly flat, so heights are stretched up to 8 times. Lakes and springs matter more than peaks, and they get labels. Most trees are pine and live oak, which stay green. NASA's leaf record doesn't work here, so you have to give the script a fall date ([page 7](07-forest.md#seasons-optional)). Palms are drawn as other trees.
 
 **Northern Rockies and Northwest.** [Try the Big Snowies map](https://buschbrian.github.io/canyon-atlas/snowies/) in Montana. Larch turns gold among the evergreens in October. LANDFIRE doesn't say how much larch a stand holds, so the script assumes 15 percent in mixed conifer forest in the eastern Cascades and northern Rockies. Ask a forester, and correct it in `work/tree_groups.csv`.
 
@@ -31,7 +34,7 @@
 
 **Alaska.** Few one-meter tiles, so use the statewide 5 m elevation. Fall comes in mid-September. Forest cover is thin and shrubs cover much of the ground. They show as color, not as plants.
 
-**Hawaii.** Trees stay green and there is no snow. Many "trails" on OpenStreetMap are dirt roads, and the script leaves those out. Names keep their Hawaiian marks. In `ROAD` you can type them or leave them out. Keep the window away from ground below sea level.
+**Hawaii.** Trees stay green and there is no snow. Many "trails" on OpenStreetMap are dirt roads, and the script leaves those out. Names keep their Hawaiian marks. In `ROAD` you can type them or leave them out.
 
 ## How close are the dates?
 
@@ -50,7 +53,7 @@ These are typical dates from past years. Guides are rough too. **Ask someone who
 We checked elevation, forest types and Forest Service trails in 16 places: New Hampshire, Vermont, the Smoky Mountains, West Virginia, Arkansas, Minnesota, Michigan, Washington, Oregon, California, Arizona, New Mexico, Idaho, Wyoming, Alaska and Hawaii.
 
 - **Trees.** The original list knew none of the forest types in 11 of the 16. Now every forest type in all 16 has a mix.
-- **Whole maps.** We built six, start to finish, with the trees, seasons, route planner and weather turned on:
+- **Whole maps.** We built seven, start to finish, with the trees, seasons, route planner and weather turned on:
 
 | Test map | Zone | Entrance | Trails | Trees drawn |
 |---|---|---|---|---|
@@ -60,8 +63,9 @@ We checked elevation, forest types and Forest Service trails in 16 places: New H
 | Yosemite Valley, California | 11 | West | 36, OpenStreetMap | 477,488 |
 | Eagle River, Alaska | 6 | West | 32, OpenStreetMap | 209,405 |
 | Waimea Canyon, Hawaii | 4 | South | 25, OpenStreetMap | 918,595 |
+| Ocala National Forest, Florida | 17 | West | 11, Forest Service | 770,445 |
 
-For the last five we took elevation from the USGS 3D Elevation Program's combined service instead of the tiles on [page 5](05-terrain.md), to save time. Its detail varies from place to place.
+For the last six we took elevation from the USGS 3D Elevation Program's combined service instead of the tiles on [page 5](05-terrain.md), to save time. Its detail varies from place to place.
 
 ## What still needs you
 

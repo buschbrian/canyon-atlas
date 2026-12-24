@@ -53,9 +53,9 @@ Restart the preview and open **Plan → Build a route**. Tap a start and a desti
 - A shared link opens the same route in a new tab.
 - The GPX file opens in the right place in another map.
 
-## Peak names (optional)
+## Names on the map (optional)
 
-`osm.py` puts the highest peaks in `work/names.csv`, 12 at most. Edit that file to add or remove labels, then run `outdoors.py` again. Positions are in meters from the northwest corner:
+`osm.py` puts the highest peaks, the largest lakes and named springs in `work/names.csv`. Edit that file to add or remove labels, then run `outdoors.py` again. Positions are in meters from the northwest corner:
 
 ```text
 name,kind,x,y
@@ -81,6 +81,6 @@ Visitors can choose a relaxed, steady or quick pace. The starter script keeps wa
 
 The slope layer has classes of 25, 30, 35, 40 and 45 degrees and over, from 5 m cells. Averaging hides small cliffs.
 
-**This layer is not a safety rating.** It does not show slopes above you that can slide onto a trail. Millcreek does not name ski lines or model where avalanches run, and hides trail suggestions from November through March. Keep it that way unless a qualified avalanche professional reviews your map. If your area has no snow, remove the avalanche text from `tripAvalanche` in `public/outings.js`.
+**This layer is not a safety rating.** It does not show slopes above you that can slide onto a trail. Millcreek does not name ski lines or model where avalanches run, and hides trail suggestions from November through March. Keep it that way unless a qualified avalanche professional reviews your map. If almost nothing in your window is as steep as 25 degrees, `new_area.py` takes this layer and the avalanche text out. If your area is steep and has no snow, remove the text from `tripAvalanche` in `public/outings.js`.
 
 Next: [LiDAR road ride](09-lidar-road-ride.md), or skip to [Live feeds](11-live-feeds.md)

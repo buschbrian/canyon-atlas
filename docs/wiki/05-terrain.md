@@ -60,6 +60,8 @@ Open `starter/area.py`. You set the first two rows on page 2. Fill in the rest:
 | `GATE` | The exact name of a place in `places.csv` near the far end of the road |
 | `WINTER_GATE` | `True` only if cars are stopped at `GATE` for the winter. It draws a gate symbol there |
 | `RULES`, `CONTACT` | The land manager's rules page and an email address for problem reports |
+| `COLOR` | The best fall color day, if someone local knows it. Leave it as `None` to use satellites. [Page 7](07-forest.md#seasons-optional) |
+| `STRETCH` | How many times to stretch heights. Leave it as `None` and the script picks |
 
 Use a shared mailbox for `CONTACT`, not a person's own address. Then run it once:
 
@@ -78,6 +80,8 @@ It ends with a line such as `14 files changed` and a list of lines that still ho
 - Removes Millcreek's closure, fee, dog and bicycle rules. The page then tells visitors to check with the land manager
 - Removes Millcreek's trail lists, picnic lists, historic maps, LiDAR scenes, trees and slope layer
 - Replaces the page title, header, footer and Sources page with your names
+- Stretches heights more where the ground is nearly flat, so small rises show
+- Takes out the slope layer choice and the avalanche text if almost nothing is as steep as 25 degrees
 
 **It deletes Millcreek data files from your copy.** Run it only in your own copy. The originals stay in Git history.
 
@@ -89,10 +93,12 @@ You don't need this section to continue.
 
 | Part | Value |
 |---|---|
-| Mesh | 801 × 401 whole-meter heights, stored as text inside `public/data.js` |
-| Vertical stretch | 1.45 times, so hills look steeper than they are |
+| Mesh | 801 × 401 heights, stored as text inside `public/data.js`. Millcreek's are whole meters. New maps use tenths of a meter, so flat ground has no steps |
+| Vertical stretch | 1.45 times, so hills look steeper than they are. Where the highest and lowest points are less than about 275 m apart, the script uses more, up to 8 times |
 | Picture on the surface | `public/relief.jpg`, 4,000 × 2,000 pixels |
 | Middle height | 2,050 m in Millcreek. The script uses the middle of your range |
+
+**Say so on your Sources page if heights are stretched a lot.** The Florida test map stretches 54 m of relief 7.4 times. Without that, its old sand dunes would not show at all. Flyovers use nearly true heights on every map.
 
 Millcreek's original terrain script is not in the repository. We worked out its method from the published data, and `starter/make_base.py` follows it. On the Millcreek area the mesh matches in 99.8 percent of cells and is never more than 1 m off. The colors in the relief picture are similar, not identical.
 
