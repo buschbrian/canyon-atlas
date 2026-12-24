@@ -54,7 +54,7 @@ def window(found):
         width, height = -int((left-east-wide)//step)*step, -int((south-high-top)//step)*step
         if max(width, height) <= 4096*cell and width*height <= 9e6*cell**2:
             return zone, left, top, width, height, cell, area
-    sys.exit("This area is too large for one map. The limit is about 90 by 90 km. Draw a smaller one, or make two maps")
+    sys.exit("This area is too large for one map. The limit is about 83 by 83 km. Draw a smaller one, or make two maps")
 
 
 def detail(cell):
@@ -66,7 +66,7 @@ def detail(cell):
     return "Good for a whole forest at a glance. Too coarse for slope angle, and each drawn tree stands for many"
 
 
-if DRAWN.exists():
+if DRAWN.exists() and Path(sys.argv[0]).name != "draw.py":   # The drawing page must open even when the saved outline can't be used.
     EPSG, WEST, TOP, WIDTH, HEIGHT, CELL, OUTLINE = window(json.loads(DRAWN.read_text()))
 
 assert 26901 <= EPSG <= 26923, "EPSG must be a NAD83 UTM zone, 26901 to 26923"

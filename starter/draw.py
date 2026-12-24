@@ -12,6 +12,7 @@ import json
 import sys
 
 from pyproj import Transformer
+import shapely as sh
 
 from area import DRAWN, detail, window
 
@@ -28,9 +29,12 @@ def size(found):
         return {"error":str(error)}
     except Exception:
         return {"error":"This shape can't be read"}
+    raw = [sh.geometry.shape(f.get("geometry") or f) for f in found.get("features", [found])]
+    note = ("The outline crosses itself, so check that the right ground is filled" if not all(map(sh.is_valid, raw))
+            else "This is very small. Check that you meant to draw it" if area.area < 1e5 else "")
     corners = [(west, top), (west+width, top), (west+width, top-height), (west, top-height), (west, top)]
     back = Transformer.from_crs(zone, 4326, always_xy=True)
-    return {"km2":area.area/1e6, "wide":width/1000, "high":height/1000, "cell":cell, "detail":detail(cell),
+    return {"km2":area.area/1e6, "wide":width/1000, "high":height/1000, "cell":cell, "detail":detail(cell), "note":note,
             "window":[back.transform(*c) for c in corners]}
 
 

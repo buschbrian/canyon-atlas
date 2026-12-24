@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Draw your area</title>
+<title>Draw your area</title><link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
 body{margin:0;height:100vh;display:grid;grid-template-columns:21rem 1fr;font:15px/1.45 system-ui,sans-serif;color:#173c32;background:#f4f1e8}
@@ -23,7 +23,7 @@ form{display:flex;gap:.4rem}form input{min-width:0;flex:1}
 </style>
 <aside>
 <h1>Draw your area</h1>
-<p>The map covers everything inside your shape, at any size up to about 90 by 90 km. A bigger area shows less detail.</p>
+<p>The map covers everything inside your shape, at any size up to about 83 by 83 km. A bigger area shows less detail.</p>
 <h2>1. Find the place</h2>
 <form id="find"><input id="words" aria-label="Place name, or latitude and longitude" placeholder="Mount Hood, or 45.37, -121.70"><button>Go</button></form>
 <div class="list" id="places"></div>
@@ -50,7 +50,7 @@ const $=id=>document.getElementById(id),map=$('map'),LAND='https://services.arcg
 const NAMES='https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/find?'
 const HELP={move:'Drag to move. Scroll to zoom.',draw:'Click each corner. Click the first corner again to finish. Backspace removes a corner and Escape stops.',
  box:'Press at one corner and drag to the other.',pick:'Click inside a park, forest or preserve. Then choose its boundary from the list.'}
-let shapes=[],added=[],line=[],box=null,mode='move',zoom=5,center=[-98,39],photo=false,window_=null,wait=0,hold=null
+let dense=false,shapes=[],added=[],line=[],box=null,mode='move',zoom=5,center=[-98,39],photo=false,window_=null,wait=0,hold=null
 // Web map positions, in pixels at the current zoom.
 const px=([x,y],z=zoom)=>{const s=256*2**z,r=Math.sin(y*Math.PI/180);return [(x+180)/360*s,(.5-Math.log((1+r)/(1-r))/4/Math.PI)*s]}
 const deg=([x,y],z=zoom)=>{const s=256*2**z,n=Math.PI*(1-2*y/s);return [x/s*360-180,Math.atan(Math.sinh(n))*180/Math.PI]}
@@ -73,8 +73,12 @@ function draw(){
  for(const s of shapes)ink+=`<path d="${s.map(r=>path(r,'Z')).join('')}" fill="#d1a04944" fill-rule="evenodd" stroke="#a35d1b" stroke-width="2.5"/>`
  if(line.length)ink+=`<path d="${path(line,'')}" fill="none" stroke="#a35d1b" stroke-width="2.5"/>`
  const dot=(p,r,data)=>{const [x,y]=at(p);return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#a35d1b" stroke-width="2" ${data}/>`}
- if(mode==='move')shapes.forEach((s,a)=>s.forEach((r,b)=>{const q=r.map(at),wide=k=>Math.max(...q.map(p=>p[k]))-Math.min(...q.map(p=>p[k]));if(r.length<120&&wide(0)+wide(1)>80)r.slice(0,-1).forEach((p,i)=>{
-  const q=r[i+1];ink+=dot([(p[0]+q[0])/2,(p[1]+q[1])/2],3.5,`data-new="${a},${b},${i+1}" style="cursor:copy"`)+dot(p,6,`data-at="${a},${b},${i}" style="cursor:move"`)})}))
+ // A detailed boundary shows its corners once few enough are in view to tell apart.
+ const near=[];if(mode==='move')shapes.forEach((s,a)=>s.forEach((r,b)=>{let w=1/0,e=-1/0,n=1/0,o=-1/0
+  const seen=r.map((p,i)=>{const [x,y]=at(p);w=Math.min(w,x);e=Math.max(e,x);n=Math.min(n,y);o=Math.max(o,y);return i<r.length-1&&x>-9&&y>-9&&x<map.clientWidth+9&&y<map.clientHeight+9})
+  if(e-w+o-n>80)seen.forEach((on,i)=>{if(on)near.push([r,a,b,i])})}))
+ const was=dense;dense=near.length>150;if(dense!==was)$('help').textContent=tip()
+ if(!dense)for(const [r,a,b,i] of near){const p=r[i],q=r[i+1];ink+=dot([(p[0]+q[0])/2,(p[1]+q[1])/2],3.5,`data-new="${a},${b},${i+1}" style="cursor:copy"`)+dot(p,6,`data-at="${a},${b},${i}" style="cursor:move"`)}
  line.forEach((p,i)=>ink+=dot(p,i?4:7,''))
  $('ink').innerHTML=ink
 }
@@ -86,8 +90,8 @@ async function measure(){
  const mine=++wait,s=await send('/size',collection()).catch(()=>({error:'The script has stopped. Start starter/draw.py again.'}))
  if(mine!==wait)return
  window_=s.window||null;$('save').disabled=!!s.error
- const miles=s.km2/2.59
- $('size').innerHTML=s.error?`<span class="bad">${esc(s.error)}.</span>`:`<b>${miles<10?miles.toFixed(1):Math.round(miles).toLocaleString()} square miles</b> <span class="quiet">(${Math.round(s.km2).toLocaleString()} km²)</span>
+ const miles=s.km2/2.59,shown=miles<.1?'Under 0.1':miles<10?miles.toFixed(1):Math.round(miles).toLocaleString()
+ $('size').innerHTML=s.error?`<span class="bad">${esc(s.error)}.</span>`:`<b>${shown} square miles</b> <span class="quiet">(${s.km2<10?+s.km2.toPrecision(2):Math.round(s.km2).toLocaleString()} km²)</span>${s.note?`<p class="bad">${esc(s.note)}.</p>`:''}
   <p>The map will be ${s.wide} × ${s.high} km, the dashed line. One pixel covers ${s.cell} m.</p><p class="quiet">${esc(s.detail)}.</p>`
  draw()
 }
@@ -101,11 +105,12 @@ const spots=()=>{const all=shapes.flatMap(s=>s[0]);return all.filter((_,i)=>i%Ma
 function add(g){
  const flat=r=>r.map(p=>[p[0],p[1]])
  const found=(g.features||[g]).map(f=>f.geometry||f).flatMap(f=>f.type==='Polygon'?[f.coordinates]:f.type==='MultiPolygon'?f.coordinates:f.type==='GeometryCollection'?f.geometries.filter(p=>p.type==='Polygon').map(p=>p.coordinates):[])
- if(!found.length)throw Error('no polygon')
+ if(!found.length||!found.flat(2).every(p=>Math.abs(p[0])<=180&&Math.abs(p[1])<=85))throw Error('no polygon in degrees')
  shapes.push(...found.map(s=>s.map(flat)));added.push(found.length);setMode('move');show(spots());measure()
 }
-function setMode(m){mode=m;line=[];box=null;map.className=m==='pick'?'pick':m==='move'?'':'draw';$('help').textContent=m==='move'&&shapes.length?'Drag a corner to move it, or a small dot to add one. Double-click a corner to remove it.':HELP[m]
- if(m!=='pick')$('units').innerHTML='';for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===m);draw()}
+const tip=()=>mode!=='move'||!shapes.length?HELP[mode]:dense?'This outline is detailed. Zoom in on a part of it to move its corners, or draw another shape to add ground.':'Drag a corner to move it, or a small dot to add one. Double-click a corner to remove it.'
+function setMode(m){mode=m;line=[];box=null;map.className=m==='pick'?'pick':m==='move'?'':'draw'
+ if(m!=='pick')$('units').innerHTML='';for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===m);draw();$('help').textContent=tip()}
 function finish(){if(line.length>2){shapes.push([[...line,line[0]]]);added.push(1);setMode('move');measure()}}
 function click(p){
  if(mode==='draw'){if(line.length>2&&Math.hypot(...at(line[0]).map((v,i)=>v-p[i]))<12)return finish();line.push(place(p));draw()}
@@ -183,5 +188,5 @@ $('find').onsubmit=async e=>{
 $('save').onclick=async()=>{const s=await send('/save',collection()).catch(()=>({}));$('saved').innerHTML=s.saved?'<b>Saved.</b> You can close this page. Next: <code>python starter/gather.py</code>':'<span class="bad">It was not saved. Check the script in your terminal.</span>'}
 addEventListener('resize',draw)
 setMode('move')
-fetch('/area').then(r=>r.json()).then(g=>g?add(g):measure()).catch(measure)
+fetch('/area').then(r=>r.json()).then(g=>g?add(g):measure()).catch(()=>{measure();$('help').textContent='The saved outline can\'t be shown. Draw a new one, and saving will replace it.'})
 </script></html>

@@ -12,7 +12,7 @@
 python starter/draw.py
 ```
 
-Open <http://127.0.0.1:8770/>. The page runs on your computer only.
+Open <http://127.0.0.1:8770/>. The page runs on your computer only. If it says the address is in use, give another number: `python starter/draw.py 8771`.
 
 ![The drawing page with the outer boundary of Ocala National Forest chosen](images/draw-your-area.jpg)
 
@@ -25,25 +25,25 @@ Open <http://127.0.0.1:8770/>. The page runs on your computer only.
 3. **Check the size** in the white box. The dashed line is the ground the map will show.
 4. **Save.** This writes `work/area.geojson`. Press Control-C in the terminal to stop the page.
 
-You can add several shapes. Drag a corner to move it, drag a small dot to add one, and double-click a corner to remove it.
+You can add several shapes. Drag a corner to move it, drag a small dot to add one, and double-click a corner to remove it. A park boundary has many corners, so zoom in until they show.
 
 **The outline decides everything else.** The scripts work out the map zone, the corner, the size and the detail from it. Trees grow only inside it. Trails that touch it stay whole, main roads and towns show around it, and the ground outside it is paler.
 
 ## Size and detail
 
-Any size works, from a small park to about 90 × 90 km. The pictures stay about the same size, so **a larger area shows less detail**:
+Any size works, from a small park to about 83 × 83 km (51 miles square). The pictures stay about the same size, so **a larger area shows less detail**:
 
 | Your area fits in about | One pixel covers | What to expect |
 |---|---|---|
-| 6 × 6 km | 2 m | Single bends in a trail, small cliffs, slope angle |
-| 15 × 15 km, or 20 × 10 km | 5 m | The same detail as Mill Creek Canyon |
-| 30 × 30 km | 10 m | Trails, forest and slope angle. Small cliffs blur |
-| 45 × 45 km | 15 m | A whole forest at a glance. No slope angle. Each drawn tree stands for many |
-| 60 × 60 km | 20 m | The same, coarser |
-| 75 × 75 km | 25 m | The same, coarser |
-| 90 × 90 km | 30 m | The limit |
+| 5 × 5 km, or 7 × 3 km | 2 m | Single bends in a trail, small cliffs, slope angle |
+| 13 × 13 km, or 18 × 9 km | 5 m | The same detail as Mill Creek Canyon |
+| 27 × 27 km, or 37 × 18 km | 10 m | Trails, forest and slope angle. Small cliffs blur |
+| 41 × 41 km, or 56 × 28 km | 15 m | A whole forest at a glance. No slope angle. Each drawn tree stands for many |
+| 55 × 55 km, or 76 × 38 km | 20 m | The same, coarser |
+| 69 × 69 km, or 95 × 47 km | 25 m | The same, coarser |
+| 83 × 83 km, or 114 × 57 km | 30 m | The limit |
 
-If people will plan steep or winter trips with it, keep the area under about 30 × 30 km. For a large forest, consider one map of the whole forest and a detailed one for the busiest part.
+If people will plan steep or winter trips with it, keep the area under about 27 × 27 km, or there is no slope angle. For a large forest, consider one map of the whole forest and a detailed one for the busiest part.
 
 Check the outline:
 

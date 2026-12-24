@@ -29,6 +29,7 @@ SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.
 PATHS = ("path", "track", "footway", "bridleway", "cycleway", "steps")
 WINDOW = sh.box(WEST, TOP-HEIGHT, WEST+WIDTH, TOP)
 AREA = OUTLINE.buffer(300) if OUTLINE else WINDOW   # Places to choose from are in the drawn area or at its edge.
+TOWNS = ("city", "town", "village")
 MAIN = ("motorway", "trunk", "primary", "secondary", *(["tertiary"] if CELL <= 10 else []))
 MILE = 1609.344
 
@@ -62,7 +63,7 @@ def download():
     want = [ways, 'relation[route~"^(hiking|foot|bicycle|mtb|horse)$"]', "node[natural=peak]", "nwr[natural=spring][name]", "nwr[natural=water][name]",
             "node[highway=trailhead]", "way[amenity=parking]", "node[amenity=parking]", "wr[landuse=military]", 'wr[military~"^(range|danger_area|training_area)$"]']
     query = f"""[out:json][timeout:170][bbox:{s},{w},{n},{e}];
-({";".join(part+place for place in around for part in want)};way[highway~"^({"|".join(MAIN)})$"];node[place~"^(city|town|village)$"][name];);
+({";".join(part+place for place in around for part in want)};way[highway~"^({"|".join(MAIN)})$"];node[place~"^({"|".join(TOWNS)})$"][name];);
 out geom;"""
     for server in SERVERS:
         try:
@@ -202,7 +203,7 @@ def places():
         if t.get("natural") in ("spring", "water") and t.get("name"):
             water.append(spot(e))
             continue
-        if t.get("place") and t.get("name"):
+        if t.get("place") in TOWNS and t.get("name") and "lat" in e:
             x, y = to_grid.transform(e["lon"], e["lat"])
             if WINDOW.contains(sh.Point(x, y)):
                 towns.append((int(re.sub(r"\D", "", t.get("population", "")) or 0), t["name"], "city", round(x-WEST), round(TOP-y)))

@@ -22,7 +22,7 @@ WORK, OUT = Path("work"), Path("work/area.md")
 HERE = OUTLINE or osm.WINDOW
 MILE = 1609.344
 miles = lambda m: f"{m/MILE:.1f} mi" if m < 100*MILE else f"{m/MILE:,.0f} mi"
-square = lambda m2: f"{m2/2589988:,.1f} sq mi" if m2 < 100*2589988 else f"{m2/2589988:,.0f} sq mi"
+square = lambda m2: "under 0.1 sq mi" if m2 < .05*2589988 else f"{m2/2589988:,.1f} sq mi" if m2 < 100*2589988 else f"{m2/2589988:,.0f} sq mi"
 side = lambda x, y: ("north" if y > HERE.centroid.y else "south")+("east" if x > HERE.centroid.x else "west")
 
 
@@ -128,7 +128,7 @@ def write():
     spots = defaultdict(list)
     for e in json.loads(osm.SAVED.read_text())["elements"]:
         t = e.get("tags", {})
-        kind = "town" if t.get("place") else "spring" if t.get("natural") == "spring" else "peak" if t.get("natural") == "peak" else "trailhead" if t.get("highway") == "trailhead" else "parking" if t.get("amenity") == "parking" else None
+        kind = "town" if t.get("place") in osm.TOWNS else "spring" if t.get("natural") == "spring" else "peak" if t.get("natural") == "peak" else "trailhead" if t.get("highway") == "trailhead" else "parking" if t.get("amenity") == "parking" else None
         c = e.get("geometry") or [e]
         if kind and t.get("name") and "lat" in c[0]:
             x, y = to_grid.transform(c[0]["lon"], c[0]["lat"])

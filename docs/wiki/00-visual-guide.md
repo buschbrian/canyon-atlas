@@ -78,7 +78,7 @@ The scripts look up which trees grow in your area, when their leaves turn and wh
 The computer does its part of a first map in under a minute. **Checking the trails and rules takes people much longer.** [Cost and effort](01-cost-and-effort.md)
 
 1. [Install the tools](04-setup.md).
-2. [Draw your area](02-choose-your-area.md), at any size up to about 90 x 90 km.
+2. [Draw your area](02-choose-your-area.md), at any size up to about 83 x 83 km.
 3. [Find and download](03-find-your-data.md) elevation and trails.
 4. [Copy the code](04-setup.md) and [run the starter scripts](24-starter-scripts.md).
 5. Check every trail with someone local.
