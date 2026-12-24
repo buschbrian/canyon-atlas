@@ -181,7 +181,7 @@ function trailDetail(){
 }
 function placeRow(i){
  const [name,kind,x,y,m,zone]=D.places[i]
- const q=dayRules(date),txt=kind==='PARKING'?(zone==='gate'?'Gate':zone==='upper'?(q.blocked?'No drive-up':'Check gate'):'Lower'):kind==='PICNIC SITE'?(picnic[name]?picnic[name].length+' group':'Picnic'):'Trailhead'
+ const q=dayRules(date),txt=kind==='PARKING'?(zone==='gate'?'Gate':zone==='upper'?(q.blocked?'No drive-up':'Check gate'):'Parking'):kind==='PICNIC SITE'?(picnic[name]?picnic[name].length+' group':'Picnic'):'Trailhead'
  return '<button data-p="'+i+'" class="row '+(place===i?'chosen':'')+'"><b>'+name+'</b><span>'+txt+'</span><i>›</i></button>'
 }
 function zoneOf(p){

@@ -128,11 +128,13 @@ import numpy as np
 text = Path("public/data.js").read_text()
 D = json.loads(re.search(r"^const D=(.*)$", text, re.M)[1].rstrip(";"))
 raw = base64.b64decode(re.search(r'const raw=atob\("([^"]+)"\)', text)[1])
-mesh = np.frombuffer(raw, "<u2").reshape(401, 801)   # meters. mesh[row, column], 25 m apart
+mesh = np.frombuffer(raw, "<u2").reshape(401, 801)   # mesh[row, column], 25 m apart
+if "v/10-100" in Path("public/app.js").read_text():
+    mesh = mesh/10-100   # The newer kind. Now both are in meters.
 print(mesh.min(), "to", mesh.max(), "m,", len(D["routes"]), "trails")
 ```
 
-It prints `1354 to 3115 m, 54 trails`. If `public/app.js` contains `v/10-100`, the file is the newer kind. Then use `mesh = mesh/10-100`.
+It prints `1354 to 3115 m, 54 trails`.
 
 ## Trails, road and places
 

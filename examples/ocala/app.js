@@ -181,7 +181,7 @@ function trailDetail(){
 }
 function placeRow(i){
  const [name,kind,x,y,m,zone]=D.places[i]
- const q=dayRules(date),txt=kind==='PARKING'?(zone==='gate'?'Gate':zone==='upper'?(q.blocked?'No drive-up':'Check gate'):'Lower'):kind==='PICNIC SITE'?(picnic[name]?picnic[name].length+' group':'Picnic'):'Trailhead'
+ const q=dayRules(date),txt=kind==='PARKING'?(zone==='gate'?'Gate':zone==='upper'?(q.blocked?'No drive-up':'Check gate'):'Parking'):kind==='PICNIC SITE'?(picnic[name]?picnic[name].length+' group':'Picnic'):'Trailhead'
  return '<button data-p="'+i+'" class="row '+(place===i?'chosen':'')+'"><b>'+name+'</b><span>'+txt+'</span><i>›</i></button>'
 }
 function zoneOf(p){
@@ -230,7 +230,7 @@ function placeList(){
 }
 function placesPanel(){
  const parking=category==='PARKING',pic=category==='PICNIC SITE'
- return '<div class="tabs">'+[['PARKING','Parking'],['PICNIC SITE','Picnics'],['TRAILHEAD','Trailheads']].map(([k,label])=>'<button class="'+(k===category?'on':'')+'" data-cat="'+k+'">'+label+'</button>').join('')+'</div>'+
+ return '<div class="tabs">'+[['PARKING','Parking'],['PICNIC SITE','Picnics'],['TRAILHEAD','Trailheads']].filter(([k])=>k==='PARKING'||D.places.some(p=>p[1]===k)).map(([k,label])=>'<button class="'+(k===category?'on':'')+'" data-cat="'+k+'">'+label+'</button>').join('')+'</div>'+
  (place!==null?facility():
  '<h2>'+(parking?'Where to park':pic?'Picnic areas':'Trailheads')+'</h2>'+
  (parking?'<p class="sub">Markers show the general area. Nobody has checked parking on the ground.</p>':pic?'<p class="sub">Check hours and access with the land manager. '+link('reservations')+'</p>':'<p class="sub">Check signs for current entrances.</p>')+
@@ -637,7 +637,7 @@ function paint(){
  else if(tab!=='Weather'&&(visible.places||tab==='Places'))items.push('<span>● Trailhead</span>')
  $('legend').innerHTML=items.join('');$('legend').style.display=items.length?'flex':'none'
  $('mapActions').hidden=era!=='relief'||tab==='Plan'||tab==='Places'||tab==='Weather'
- $('mapActions').innerHTML=[['Trails','peak','Trails'],['PARKING','park','Parking'],['PICNIC SITE','table','Picnics']].map(([k,ic,n])=>'<button class="'+(tab===k||tab==='Places'&&category===k?'on':'')+'" data-'+(k==='Trails'?'nav':'cat')+'="'+k+'">'+icon(ic)+n+'</button>').join('')
+ $('mapActions').innerHTML=[['Trails','peak','Trails'],['PARKING','park','Parking'],['PICNIC SITE','table','Picnics']].filter(([k])=>k!=='PICNIC SITE'||D.places.some(p=>p[1]===k)).map(([k,ic,n])=>'<button class="'+(tab===k||tab==='Places'&&category===k?'on':'')+'" data-'+(k==='Trails'?'nav':'cat')+'="'+k+'">'+icon(ic)+n+'</button>').join('')
  $('edition').innerHTML='<div class="caps">'+eras[era][1]+(era==='relief'&&visible.season&&Forest.state==='ready'?' · '+seasonName(date)+' look':'')+'</div><b>'+(era==='relief'?(entrance?'Entrance':tab==='Weather'?'Weather points':tab==='Route'?Trip.name||'Route builder':selected?R[selected].name:place!==null?D.places[place][0]:'Overview'):eras[era][0]+' · historic map')+'</b>'
  if(!img[era]){
   $('edition').textContent=failedMaps.has(era)?'Historic map unavailable. Showing terrain.':'Loading historic map…'

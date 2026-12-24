@@ -173,12 +173,12 @@ function tripChart(){
  for(let i=1;i<lit.length;i++)if(lit[i]===null)lit[i]=lit[i-1]
  Trip.lit=lit
  const greens=['','','#cfdcc0','#cfdcc0','#a5c296','#a5c296','#6f9c70','#6f9c70','#3f7550','#3f7550']
- return '<svg viewBox="0 0 340 172" id="tripChart" role="img" aria-label="Elevation, trees, side slope and sun along the route"><g stroke="#d6ddce">'+[hi,lo].map(v=>'<path d="M44 '+sy(v).toFixed(1)+'H332"/>').join('')+'</g>'+
+ return '<svg viewBox="0 0 340 157" id="tripChart" role="img" aria-label="Elevation, trees and sun along the route"><g stroke="#d6ddce">'+[hi,lo].map(v=>'<path d="M44 '+sy(v).toFixed(1)+'H332"/>').join('')+'</g>'+
   [hi,lo].map(v=>'<text x="40" y="'+(sy(v)+4).toFixed(1)+'" text-anchor="end">'+(Math.round(v/10)*10).toLocaleString('en-US')+'</text>').join('')+
   '<path d="'+line+'L332 106H44Z" fill="#6f9c7055"/><path d="'+line+'" fill="none" stroke="#1a604b" stroke-width="2.2" stroke-linejoin="round"/>'+
-  '<text x="40" y="122" text-anchor="end">Trees</text>'+strip(114,q=>greens[q[5]])+'<text x="40" y="137" text-anchor="end">Slope</text>'+strip(129,q=>slopeColors[q[6]])+
-  '<text x="40" y="152" text-anchor="end">Sun</text>'+strip(144,(q,i)=>lit[i]?'#f2bf4b':'#8694ab')+
-  '<text x="44" y="168">0</text><text x="332" y="168" text-anchor="end">'+(far/1609.344).toFixed(2)+' mi</text><path id="tripNeedle" stroke="#bd4420" stroke-width="1.4"/></svg>'+
+  '<text x="40" y="122" text-anchor="end">Trees</text>'+strip(114,q=>greens[q[5]])+
+  '<text x="40" y="137" text-anchor="end">Sun</text>'+strip(129,(q,i)=>lit[i]?'#f2bf4b':'#8694ab')+
+  '<text x="44" y="153">0</text><text x="332" y="153" text-anchor="end">'+(far/1609.344).toFixed(2)+' mi</text><path id="tripNeedle" stroke="#bd4420" stroke-width="1.4"/></svg>'+
   '<input type="range" id="tripAt" min="0" max="'+(p.length-1)+'" value="'+Trip.at+'" aria-label="Move along the route"><output id="tripReading"></output>'
 }
 function tripAvalanche(){
@@ -203,15 +203,15 @@ function tripPanel(){
  '<div class="tripstats"><div><b>'+(t.distance/1609.344).toFixed(1)+'</b>miles</div><div><b>'+(Math.round(t.up/10)*10).toLocaleString('en-US')+'</b>ft up</div><div><b>'+spell(t.total)+'</b>moving</div><div><b>'+Math.max(...r.pts.map(p=>p[2])).toLocaleString('en-US')+'</b>ft high</div></div>'+
  '<div class="line tripopts"><label><input type="checkbox" id="tripBack" '+(Trip.back?'checked':'')+'> Out and back</label><button class="textbtn" id="tripFlip">⇄ Reverse</button><select id="tripPace" aria-label="Pace">'+paceNames.map(([v,n])=>'<option value="'+v+'" '+(v===Trip.pace?'selected':'')+'>'+n+'</option>').join('')+'</select></div>'+
  '<section class="clock '+(late?'late':'')+'"><div class="line"><label>Leave <input type="time" id="tripStart" value="'+String(Math.floor(Trip.start/60)).padStart(2,'0')+':'+String(Trip.start%60).padStart(2,'0')+'"></label><span>'+(Trip.back?'Turn around <b>'+clock(t.turn)+'</b>':'')+'</span><span>Finish <b>'+clock(t.end)+'</b></span></div>'+
- '<p>'+(late?'Finishes '+spell(t.end-t.set)+' after sunset at '+clock(t.set)+'. '+(t.set-t.total>t.rise-60?'Leave by '+clock(Math.floor((t.set-t.total)/5)*5)+' to be out in daylight, or carry a light.':'Longer than the daylight on this date.'):Trip.start<t.rise?'Starts before sunrise at '+clock(t.rise)+'.':'Sunset '+clock(t.set)+', '+spell(t.set-t.end)+' after you finish.')+' '+styles[Trip.style][1]+' Add time for stops, snow and heat.</p></section>'+
+ '<p>'+(late?'Finishes '+spell(t.end-t.set)+' after sunset at '+clock(t.set)+'. '+(t.set-t.total>t.rise-60?'Leave by '+clock(Math.floor((t.set-t.total)/5)*5)+' to be out in daylight, or carry a light.':'Longer than the daylight on this date.'):Trip.start<t.rise?'Starts before sunrise at '+clock(t.rise)+'.':'Sunset '+clock(t.set)+', '+spell(t.set-t.end)+' after you finish.')+' '+styles[Trip.style][1]+' Add time for stops and weather.</p></section>'+
  '<div id="tripDanger">'+tripAvalanche()+'</div>'+
- '<section class="profile">'+chart+'<div class="line keyrow"><small>'+wooded+'% in the trees · '+sunny+'% clear of mountain shadow'+(Trip.back?' on the way there':'')+(steep>.02?' · '+Math.round(steep*100)+'% beside slopes of 30° or more':'')+'</small></div></section>'+
+ '<section class="profile">'+chart+'<div class="line keyrow"><small>'+wooded+'% in the trees · '+sunny+'% clear of terrain shadow'+(Trip.back?' on the way there':'')+'</small></div></section>'+
  (r.gaps.length?'<p class="sub">'+(r.gaps.length===1?'One mapped gap':r.gaps.length+' mapped gaps')+' of up to '+Math.round(Math.max(...r.gaps)*3.28)+' ft. Look for the connection on the ground.</p>':'')+
  (r.legs.some(l=>l.key!=='road'&&R[l.key].osm<75)?'<p class="notice">Uses a line with uncertain alignment. Check it before relying on this route.</p>':'')+
  '<div class="trailbuttons line"><button class="action" id="tripFly">▶ Fly the route</button><button class="textbtn" id="tripGPX">Save GPX</button><button class="textbtn" id="tripShare">Copy link</button></div>'+
  tripRules()+
  '<div class="caps section">Along the way</div>'+r.legs.map(l=>'<button class="row" '+(l.key==='road'?'data-nav="Plan"':'data-id="'+l.key+'"')+'><b>'+(l.key==='road'?roadName:R[l.key].name)+'</b><span>'+miles(l.to-l.from)+'</span><i>›</i></button>').join('')+
- '<p class="sub">A planning line from mapped trails. It does not confirm access, conditions or a safe winter route. Check signs and orders.</p>'
+ '<p class="sub">A planning line from mapped trails. It does not confirm access, conditions or safety. Check signs and orders.</p>'
 }
 function bindTrip(){
  if(!Trip.route){$('tripNeedle')?.remove();return}
@@ -232,7 +232,7 @@ function moveTrip(i){
  const p=Trip.route.pts
  Trip.at=i=clamp(i,0,p.length-1)
  const q=p[i],x=44+288*q[3]/(Trip.route.far||1),t=Trip.start+tripPlan().out[i]
- $('tripNeedle').setAttribute('d','M'+x+' 8V154')
+ $('tripNeedle').setAttribute('d','M'+x+' 8V139')
  $('tripAt').value=i
  $('tripReading').textContent=miles(q[3])+' · '+fmtFt(q[2])+' · about '+clock(t)
  $('tripAt').setAttribute('aria-valuetext',$('tripReading').textContent)

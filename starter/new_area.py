@@ -22,7 +22,7 @@ with rasterio.open("work/dem5.tif") as src:
     LOW, HIGH = float(z.min()), float(z.max())
     MIDDLE, STRETCH = round((LOW+HIGH)/2), stretch(LOW, HIGH)
     assert z.min() > -100, "work/dem5.tif has holes. Fill them first"
-    FLAT = float((np.hypot(*np.gradient(z.astype("f4"), 5)) > np.tan(np.radians(25))).mean()) < .001
+    FLAT = float((np.hypot(*np.gradient(z.astype("f4"), 5)) > np.tan(np.radians(25))).mean()) < .0001
 quote = lambda s: json.dumps(html.escape(s, quote=False), ensure_ascii=False)
 files = {}
 
@@ -53,7 +53,7 @@ edit(WINTER, "lon:-111+", f"lon:{MERIDIAN}+")
 edit(WINTER, "(lon+111)", f"(lon+{-MERIDIAN})")
 edit(WINTER, "outSR=26912", f"outSR={EPSG}")
 for name, count in [(APP, 6), (FLIGHT, 5), (TREES, 1), (TRIPS, 1)]:
-    edit(name, re.compile(r"-2050\)"), f"-{MIDDLE})", count)
+    edit(name, re.compile(r"-2050\)"), f"{-MIDDLE:+d})", count)   # Below sea level this reads +5, because --5 is not JavaScript.
 
 # Heights. New maps keep tenths of a meter, from 100 m below sea level, so that flat ground does not turn into steps.
 edit(APP, "const mesh=new Uint16Array(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer)", "const mesh=Float32Array.from(new Uint16Array(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer),v=>v/10-100)")
@@ -163,6 +163,14 @@ edit(APP, "'Canyon entrance'", "'Entrance'")
 edit(APP, "'Canyon overview'", "'Overview'")
 edit(FLIGHT, "No signal in the canyon", "Save this map for offline use")
 edit(TRIPS, "the canyon road", "the road", 3)
+edit(TRIPS, "Add time for stops, snow and heat.", "Add time for stops and weather.")
+edit(TRIPS, "% clear of mountain shadow", "% clear of terrain shadow")
+edit(TRIPS, "It does not confirm access, conditions or a safe winter route.", "It does not confirm access, conditions or safety.")
+if not WINTER_GATE:
+    edit(APP, ":'Lower'):", ":'Parking'):")
+# Offer only the kinds of place this map has.
+edit(APP, "['TRAILHEAD','Trailheads']].map(", "['TRAILHEAD','Trailheads']].filter(([k])=>k==='PARKING'||D.places.some(p=>p[1]===k)).map(")
+edit(APP, "['PICNIC SITE','table','Picnics']].map(", "['PICNIC SITE','table','Picnics']].filter(([k])=>k!=='PICNIC SITE'||D.places.some(p=>p[1]===k)).map(")
 edit(APP, "'Canyon trails'", "'Trails'")
 
 # Page header, footer and notices.
@@ -171,6 +179,12 @@ if FLAT:   # Almost nothing is as steep as 25 degrees, so there is no slope laye
     edit(APP, "+'</div>':'')+\n  row('slope','Slope angle','25° and steeper from LiDAR')+(Steep.state==='failed'?'<small>The slope layer could not load.</small>':'')", "+'</div>':'')")
     edit(APP, " Avalanche information is separate.", "")
     function(TRIPS, "tripAvalanche()", "return ''")
+    edit(TRIPS, """'<text x="40" y="137" text-anchor="end">Slope</text>'+strip(129,q=>slopeColors[q[6]])+\n  '<text x="40" y="152" text-anchor="end">Sun</text>'+strip(144,""",
+         """\n  '<text x="40" y="137" text-anchor="end">Sun</text>'+strip(129,""")
+    edit(TRIPS, 'y="168"', 'y="153"', 2)
+    edit(TRIPS, "' 8V154'", "' 8V139'")
+    edit(TRIPS, 'viewBox="0 0 340 172" id="tripChart" role="img" aria-label="Elevation, trees, side slope and sun', 'viewBox="0 0 340 157" id="tripChart" role="img" aria-label="Elevation, trees and sun')
+    edit(TRIPS, "+(steep>.02?' · '+Math.round(steep*100)+'% beside slopes of 30° or more':'')", "")
     edit(PAGE, "Map look: trees, season, sun and slope angle", "Map look: trees, season and sun")
 edit(PAGE, re.compile(r"<title>.*?</title>"), "<title>"+name+" • Recreation atlas</title>")
 edit(PAGE, re.compile(r'<meta name="description" content=".*?">'), '<meta name="description" content="Trails, parking and terrain for '+name+' on a 3D map.">')

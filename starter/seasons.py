@@ -241,10 +241,15 @@ if __name__ == "__main__":
     dates = found.get("leaves", trees.MILL_CREEK)
     most = max((g for k, g in enumerate(trees.GROUPS) if k not in stays), key=area.get, default=None)
     if COLOR and most:   # Move the fall dates to the day someone gave. Spring stays as the satellites saw it.
-        month, day = map(int, COLOR.split("-"))
-        later = (date(2026, month, day)-date(2026, 1, 1)).days+1-PEAK[most]
-        dates = found["leaves"] = [*dates[:3], *(d+later for d in trees.MILL_CREEK[3:])]
-        print("Fall colors moved to", plain_date(PEAK[most]+later), "from COLOR in starter/area.py")
+        best = (date(2026, *map(int, COLOR.split("-")))-date(2026, 1, 1)).days+1
+        fading, half, bare = (d+best-PEAK[most] for d in trees.MILL_CREEK[3:])
+        if bare > 356:   # The year ends with bare trees, so a late fall is a short one.
+            part = (PEAK[most]-trees.MILL_CREEK[4])/(trees.MILL_CREEK[5]-trees.MILL_CREEK[4])
+            half, bare = (best-part*356)/(1-part), 356
+        if best > 349 or not dates[2] < fading < half:
+            sys.exit("COLOR in starter/area.py has to be between late summer and December 15, after the leaves are full")
+        dates = found["leaves"] = [*dates[:3], fading, half, bare]
+        print("Fall colors moved to", plain_date(best), "from COLOR in starter/area.py")
     elif record and BBOX[3] < 32 and dates[4] < 288:
         sys.exit("The leaf record is too early to be true this far south. Ask someone local when color is best, put the day in COLOR in starter/area.py and run this again")
 

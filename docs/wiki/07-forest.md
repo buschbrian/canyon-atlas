@@ -44,7 +44,7 @@ The plan is a set of rules that read LANDFIRE's names, not a survey. **Someone w
 
 Two kinds of tree borrow a column where they cover more ground than its usual trees. Larch and bald cypress, which turn gold and drop their needles, use `small`. Live oak and tropical trees, which are leafy and stay green, use `oak` or `leafy`, whichever your area has less of. The last lines the script prints say how each column is drawn. Where they cover less, they are drawn as conifers, and a note says so. A share you type in by hand gets the look that column already has.
 
-**Pines in the South** are drawn with a narrow, rounded crown on a bare trunk instead of a cone. The script does this south of 34° north, and up to 37° west of Alabama.
+**Pines in the South** are drawn with a narrow, rounded crown on a bare trunk instead of a cone. The script does this east of the Great Plains and south of 34° north, and up to 37° north from Mississippi west.
 
 **Shrubs.** Brush that drops its leaves gets rows too, marked `shrub` in the `plant` column. It shows as color on the ground and turns with the leaves. It is never drawn as trees. If the color looks wrong, change the group, or delete the row to leave the ground plain. Most brush uses `maple`, and Gambel oak uses `oak`. The script adds no shrub rows in Hawaii, Puerto Rico or south of 34° north, where most brush keeps its leaves.
 
@@ -80,7 +80,7 @@ It prints what it found. **Ask someone local whether the dates look right.** To 
 
 We compared the best color day with travel and foliage guides in three places, and it fell inside their range each time. [Page 27](27-other-states.md#how-close-are-the-dates) has the numbers.
 
-**Far south, set the fall date yourself.** South of 32° north, NASA's record can put leaf fall far too early. In central Florida it had half the leaves gone by September 1. The script then stops and asks you. Put the day in `COLOR` in `starter/area.py`, such as `"11-25"`, and run it again. Fall dates move to that day, and spring still comes from the satellites. `COLOR` works anywhere someone local knows better.
+**Far south, set the fall date yourself.** South of 32° north, NASA's record can put leaf fall far too early. In central Florida it had half the leaves gone by September 1. The script then stops and asks you. Put the day in `COLOR` in `starter/area.py`, such as `"11-25"`, and run it again. Fall dates move to that day, and spring still comes from the satellites. December 15 is the latest day it takes. `COLOR` works anywhere someone local knows better.
 
 What the script can't see:
 
