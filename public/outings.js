@@ -268,9 +268,9 @@ function tapTrip(px,py,touch){
 }
 function fitTrip(){
  const pts=Trip.route.pts,xs=pts.map(p=>p[0]),ys=pts.map(([x,y])=>y-(tilt?1.133*(elev(x,y)-2050):0))
- const dx=Math.max(...xs)-Math.min(...xs),dy=Math.max(...ys)-Math.min(...ys),f=Math.min(w/22000,h/(tilt?13200:12200))
+ const dx=Math.max(...xs)-Math.min(...xs),dy=Math.max(...ys)-Math.min(...ys),f=fit()
  angle=0;x0=Math.min(...xs)+dx/2;y0=Math.min(...ys)+dy/2
- zoom=clamp(Math.min((w-108)/(dx+400),(h-(w<520?148:246))/(dy*(tilt?.788:1)+350))/f,.7,12);paint()
+ zoom=clamp(Math.min((w-108)/(dx+400),(h-(w<520?148:246))/(dy*(tilt?.788:1)+350))/f,.7,12*Math.max(1,FAR));paint()
 }
 function paintTrip(m,legend){
  if(tab!=='Route'||era!=='relief')return

@@ -166,11 +166,12 @@ function castShade(z,cols,rows,cell,sun){
 function inSun(x,y,sun){
  if(sun.altitude<=0)return false
  const ex=Math.sin(sun.azimuth),ey=-Math.cos(sun.azimuth),climb=Math.tan(sun.altitude),z=elev(x,y)+2
+ Sun.top??=mesh.reduce((a,b)=>Math.max(a,b),0)
  for(let d=30;d<9000;d+=d<600?25:50){
   const line=z+d*climb
-  if(line>3200)return true
+  if(line>Sun.top)return true
   const u=x+ex*d,v=y+ey*d
-  if(u<0||v<0||u>20000||v>10000)return true
+  if(u<0||v<0||u>WIDE||v>HIGH)return true
   if(elev(u,v)>line)return false
  }
  return true
@@ -192,12 +193,12 @@ function paintSun(){
  }
  const minute=sunMinute(),key=date+minute,sun=sunAt(mountainTime(date,minute))
  if(Forest.shadeKey!==key){
-  Forest.shadow=castShade(mesh,801,401,25,sun);Forest.shadeKey=key
+  Forest.shadow=castShade(mesh,LINE,ROWS+1,STEP,sun);Forest.shadeKey=key
   const field=Forest.shadow
-  Sun.mask=smallMask(801,401,p=>{for(let k=0;k<field.length;k++){p[4*k]=18;p[4*k+1]=32;p[4*k+2]=66;p[4*k+3]=field[k]?255:0}})
+  Sun.mask=smallMask(LINE,ROWS+1,p=>{for(let k=0;k<field.length;k++){p[4*k]=18;p[4*k+1]=32;p[4*k+2]=66;p[4*k+3]=field[k]?255:0}})
  }
  if(u){u.dim.value=1;u.light.value.set(Math.sin(sun.azimuth)*Math.cos(sun.altitude),Math.cos(sun.azimuth)*Math.cos(sun.altitude),Math.max(.05,Math.sin(sun.altitude))).normalize()}
- ctx.globalAlpha=.54;ctx.imageSmoothingQuality='high';ctx.drawImage(Sun.mask,-2.5,-2.5,4005,2005);ctx.globalAlpha=1
+ ctx.globalAlpha=.54;ctx.imageSmoothingQuality='high';ctx.drawImage(Sun.mask,-2.5,-2.5,PX+5,PY+5);ctx.globalAlpha=1
 }
 function loadSteep(){
  if(Steep.state!=='idle')return
@@ -214,20 +215,20 @@ function paintSteep(){
  if(!all){
   const key=[...Steep.facing,...Steep.bands].join()
   if(Steep.key!==key){
-   const keep=smallMask(801,401,p=>{
-    for(let j=0,k=0;j<401;j++)for(let i=0;i<801;i++,k++){
+   const keep=smallMask(LINE,ROWS+1,p=>{
+    for(let j=0,k=0;j<=ROWS;j++)for(let i=0;i<LINE;i++,k++){
      const feet=mesh[k]*3.28084,band=bands.find(b=>feet>=b[2]&&feet<b[3])
      p[4*k+3]=Steep.bands.has(band[0])&&Steep.facing.has(facingName(...meshFacing(i,j)))?255:0
     }
    })
    const [c,g]=layerCanvas('steep')
    g.drawImage(Steep.image,0,0,c.width,c.height)
-   g.globalCompositeOperation='destination-in';g.drawImage(keep,-c.width/1600,-c.height/800,c.width*801/800,c.height*401/400)
+   g.globalCompositeOperation='destination-in';g.drawImage(keep,-c.width/COLS/2,-c.height/ROWS/2,c.width*LINE/COLS,c.height*(ROWS+1)/ROWS)
    Steep.key=key
   }
   source=Forest.steep
  }
- ctx.drawImage(source,0,0,4000,2000)
+ ctx.drawImage(source,0,0,PX,PY)
 }
 // Downhill direction. dx and dy are rise per meter east and south.
 function facingName(dx,dy){return compass[Math.round((Math.atan2(-dx,dy)*180/Math.PI+360)%360/45)%8]}
@@ -236,7 +237,7 @@ function slopeClass(x,y){
  const c=document.createElement('canvas')
  c.width=c.height=1
  const g=c.getContext('2d',{willReadFrequently:true})
- g.drawImage(Steep.image,clamp(Math.floor(x/5),0,3999),clamp(Math.floor(y/5),0,1999),1,1,0,0,1,1)
+ g.drawImage(Steep.image,clamp(Math.floor(x/CELL),0,PX-1),clamp(Math.floor(y/CELL),0,PY-1),1,1,0,0,1,1)
  const [r,b,l,a]=g.getImageData(0,0,1,1).data
  if(a<20)return 0
  return slopeColors.map((s,i)=>i?hexRGB(s).reduce((t,n,q)=>t+Math.abs(n-[r,b,l][q]),0):1e9).reduce((m,n,i,all)=>n<all[m]?i:m,1)
@@ -249,25 +250,25 @@ function groundAt(px,py){
  const ray=new THREE.Raycaster()
  ray.setFromCamera(new THREE.Vector2(px/w*2-1,1-py/h*2),cam)
  const hit=ray.intersectObject(land)[0]
- return hit?[hit.point.x+10000,5000-hit.point.y]:null
+ return hit?[hit.point.x+WIDE/2,HIGH/2-hit.point.y]:null
 }
 let spot=null
 function showSpot(px,py){
  const at=groundAt(px,py)
- if(!at||at[0]<0||at[1]<0||at[0]>20000||at[1]>10000){hideSpot();return}
+ if(!at||at[0]<0||at[1]<0||at[0]>WIDE||at[1]>HIGH){hideSpot();return}
  spot=at
  if(Steep.state==='idle')loadSteep()
  drawSpot();redraw()
 }
 function hideSpot(){if(spot){spot=null;$('spot').hidden=true;redraw()}}
 function drawSpot(){
- const [x,y]=spot,[dx,dy]=meshFacing(Math.round(x/25),Math.round(y/25)),steep=slopeClass(x,y),{lat,lon}=toLatLon(x,y)
+ const [x,y]=spot,[dx,dy]=meshFacing(Math.round(x/STEP),Math.round(y/STEP)),steep=slopeClass(x,y),{lat,lon}=toLatLon(x,y)
  let trees=''
  if(Forest.state==='ready'){
   const c=document.createElement('canvas');c.width=c.height=1
   const g=c.getContext('2d',{willReadFrequently:true})
-  g.drawImage(Forest.picture,clamp(x/5-3,0,3994),clamp(y/5-3,0,1994),6,6,0,0,1,1)
-  const alpha=g.getImageData(0,0,1,1).data[3],cover=alpha>=230?80:Math.round((alpha+12)/30)*10,k=Forest.kinds[Math.min(319999,Math.floor(x/25)+800*Math.floor(y/25))]
+  g.drawImage(Forest.picture,clamp(x/CELL-3,0,PX-6),clamp(y/CELL-3,0,PY-6),6,6,0,0,1,1)
+  const alpha=g.getImageData(0,0,1,1).data[3],cover=alpha>=230?80:Math.round((alpha+12)/30)*10,k=Forest.kinds[Math.min(COLS*ROWS-1,Math.floor(x/STEP)+COLS*Math.floor(y/STEP))]
   trees=cover<15?'Open ground':(k===7?'Aspen and conifer':forestKinds[k])+' · '+(cover===80?'80% cover or more':'about '+cover+'% cover')
  }
  $('spot').hidden=false

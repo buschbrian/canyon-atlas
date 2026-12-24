@@ -13,8 +13,8 @@ import re
 import numpy as np
 import rasterio
 
-from area import (CLOCK, CONTACT, ENTRANCE, EPSG, GATE, MERIDIAN, PUBLISHER, ROAD, RULES, TIMEZONE, TITLE, TOP, WEST,
-                  WINTER_GATE, stretch)
+from area import (CELL, CLOCK, CONTACT, ENTRANCE, EPSG, GATE, HEIGHT, MERIDIAN, PUBLISHER, ROAD, RULES, TIMEZONE, TITLE, TOP,
+                  WEST, WIDTH, WINTER_GATE, stretch)
 
 with rasterio.open("work/dem5.tif") as src:
     assert src.crs.to_epsg() == EPSG and (src.bounds.left, src.bounds.top) == (WEST, TOP), "work/dem5.tif is not on the window"
@@ -22,7 +22,8 @@ with rasterio.open("work/dem5.tif") as src:
     LOW, HIGH = float(z.min()), float(z.max())
     MIDDLE, STRETCH = round((LOW+HIGH)/2), stretch(LOW, HIGH)
     assert z.min() > -100, "work/dem5.tif has holes. Fill them first"
-    FLAT = float((np.hypot(*np.gradient(z.astype("f4"), 5)) > np.tan(np.radians(25))).mean()) < .0001
+    FLAT = float((np.hypot(*np.gradient(z.astype("f4"), CELL)) > np.tan(np.radians(25))).mean()) < .0001
+    COARSE = CELL > 10   # Cells this wide cut the tops off steep slopes, so their angle would read too low.
 quote = lambda s: json.dumps(html.escape(s, quote=False), ensure_ascii=False)
 files = {}
 
@@ -63,6 +64,7 @@ for name, find, count in [(APP, ")*1.45", 2), (APP, "1.45× vertical scale", 1),
     edit(name, find, find.replace("1.45", f"{STRETCH:g}"), count)
 if STRETCH > 1.45:   # Flyovers use nearly true heights. Trees keep their size there while the ground is pressed down.
     edit(FLIGHT, "Forest.uniforms.tall.value=1\n", f"Forest.uniforms.tall.value={STRETCH/1.45:.3g}\n")
+if STRETCH > 1.45 or (HIGH-MIDDLE)*STRETCH > 1050:   # The sides of the block reach below the lowest ground.
     edit(APP, "p.getZ(id):-1350)", f"p.getZ(id):{-round((HIGH-MIDDLE)*STRETCH)-300})")
 NAMES = Path("work/names.csv")
 if NAMES.exists() and not any(r["kind"] == "peak" for r in csv.DictReader(NAMES.open())):
@@ -74,7 +76,7 @@ for name, count in [(APP, 2), (WINTER, 4)]:
 for name, count in [(APP, 4), (WINTER, 4)]:
     edit(name, re.compile(r" MT(?![A-Za-z])"), " "+CLOCK, count)
 edit(WINTER, "+7*3600000", f"+{round(-MERIDIAN/15)}*3600000")
-edit(WINTER, "lat=40.692,lon=-111.70", "lat=toLatLon(10000,5000).lat,lon=toLatLon(10000,5000).lon")
+edit(WINTER, "lat=40.692,lon=-111.70", "lat=toLatLon(WIDE/2,HIGH/2).lat,lon=toLatLon(WIDE/2,HIGH/2).lon")
 edit(APP, "season:true", "season:false")   # The snow line and leaf dates describe the Wasatch.
 edit(APP, "cities:true", "cities:false")
 
@@ -139,7 +141,7 @@ edit(APP, re.compile(r"^const pointsWX=\[.*?\n\]$", re.S | re.M), f"""for(const 
 links.avy=['https://avalanche.org/','Find an avalanche forecast']
 Object.assign(links,Access.links)
 const pointsWX=[
- {{name:'Example',label:'Example',grid:'0,0',lat:0,lon:0,x:10000,y:5000}}
+ {{name:'Example',label:'Example',grid:'0,0',lat:0,lon:0,x:0,y:0}}
 ]""")
 edit(APP, "let wxIndex=1", "let wxIndex=0")
 edit(APP, " '<div id=\"dangerBody\">'+dangerBody()+'</div>'+\n '<section class=\"sensor\">", " '<section class=\"sensor\">")
@@ -175,10 +177,10 @@ edit(APP, "'Canyon trails'", "'Trails'")
 
 # Page header, footer and notices.
 PAGE, name = "public/index.html", html.escape(TITLE)
-if FLAT:   # Almost nothing is as steep as 25 degrees, so there is no slope layer to show and no avalanche terrain.
+if FLAT or COARSE:   # With almost nothing as steep as 25 degrees there is no slope layer to show and no avalanche terrain.
     edit(APP, "+'</div>':'')+\n  row('slope','Slope angle','25° and steeper from LiDAR')+(Steep.state==='failed'?'<small>The slope layer could not load.</small>':'')", "+'</div>':'')")
     edit(APP, " Avalanche information is separate.", "")
-    function(TRIPS, "tripAvalanche()", "return ''")
+    function(TRIPS, "tripAvalanche()", "return ''" if FLAT else "return '<p class=\"notice\">This map is too coarse to show slope angle. Check the terrain and the avalanche forecast somewhere else.</p>'")
     edit(TRIPS, """'<text x="40" y="137" text-anchor="end">Slope</text>'+strip(129,q=>slopeColors[q[6]])+\n  '<text x="40" y="152" text-anchor="end">Sun</text>'+strip(144,""",
          """\n  '<text x="40" y="137" text-anchor="end">Sun</text>'+strip(129,""")
     edit(TRIPS, 'y="168"', 'y="153"', 2)
@@ -213,16 +215,17 @@ files["public/outdoors.js"] = "const O={road:{points:[],length:0,gate:0,booth:0}
 # Forest and route tools.
 edit(APP, "Forest.measured.toLocaleString('en-US')+' trees measured by LiDAR, others estimated'", "(Forest.measured?Forest.measured.toLocaleString('en-US')+' trees measured by LiDAR, others estimated':'Trees are estimated from LANDFIRE 2024 maps')")
 edit("tools/forest.py", "WEST, TOP = 431000, 4510000", f"WEST, TOP = {WEST}, {TOP}")
-edit("tools/forest.py", "== 26912 and src.res == (25, 25) and src.bounds.left == 430900 and src.bounds.top == 4510100",
-     f"== {EPSG} and src.res == (25, 25) and src.bounds.left == WEST-100 and src.bounds.top == TOP+100")
+for name in ("tools/forest.py", "tools/outdoors.py"):
+    edit(name, "WIDTH, HEIGHT, CELL = 20000, 10000, 5", f"WIDTH, HEIGHT, CELL = {WIDTH}, {HEIGHT}, {CELL}")
+edit("tools/forest.py", "src.crs.to_epsg() == 26912 and src.res == (STEP, STEP)", f"src.crs.to_epsg() == {EPSG} and src.res == (STEP, STEP)")
 edit("tools/outdoors.py", "WEST, TOP = 431000, 4510000", f"WEST, TOP = {WEST}, {TOP}")
 edit("tools/outdoors.py", "import argparse\n", "import argparse\nimport csv\n")
 edit("tools/outdoors.py", re.compile(r"# USGS Geographic Names.*?\nNAMES = \[.*?\]\n", re.S),
      '# Labels from work/names.csv, in meters from the northwest corner.\nNAMES = [(r["name"], r["kind"], int(r["x"]), int(r["y"])) for r in csv.DictReader(open("work/names.csv"))] if Path("work/names.csv").exists() else []\n')
 edit("tools/outdoors.py", re.compile(r"def elevation\(folder\):.*?return total, high\n", re.S), '''def elevation(folder):
-    """The prepared 5 m grid. Peak heights then come from 5 m cells, not from the highest meter."""
+    """The prepared grid. Peak heights then come from its cells, not from the highest meter."""
     with rasterio.open(folder/"dem5.tif") as src:
-        assert src.shape == (2000, 4000) and (src.bounds.left, src.bounds.top) == (WEST, TOP)
+        assert src.shape == (PY, PX) and (src.bounds.left, src.bounds.top) == (WEST, TOP)
         z = src.read(1).astype(float)
     return z, z
 ''')
@@ -234,6 +237,8 @@ for name, text in files.items():
     Path(name).write_text(text)
 for name in "data.js relief.jpg booth.json church.json elbow.json wasatch.json water.json early.jpg late.jpg print.jpg trees.bin grove.bin canopy.webp slope.png".split():
     Path("public", name).unlink(missing_ok=True)
+if FLAT or COARSE:
+    print("No slope layer:", "almost nothing here is as steep as 25 degrees" if FLAT else f"{CELL} m cells are too coarse to measure steep slopes")
 print(len(files), "files changed. Heights are stretched", f"{STRETCH:g} times. Next: make_base.py")
 for name in [APP, WINTER, TRIPS, FLIGHT, "public/detail.js", PAGE]:
     lines = [i for i, line in enumerate(Path(name).read_text().splitlines(), 1) if re.search(r"Mill ?[Cc]reek|Wasatch|Winter Gate|Salt Lake|Utah|Forest Service", line)]

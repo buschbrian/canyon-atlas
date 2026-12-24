@@ -25,38 +25,43 @@ from rasterio.transform import from_origin
 from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform_bounds
 
-from area import BBOX, COLOR, EPSG, TOP, WEST, to_degrees
+from area import BBOX, CELL as PIXEL, COLOR, EPSG, HEIGHT, TOP, WEST, WIDTH, to_degrees
 import trees
 
 YEARS = range(date.today().year-5, date.today().year+1)
 SAVED, LEAVES = Path("work/satellite.npz"), Path("work/leaves.json")   # Kept from the first run. Delete them for fresh data.
 BANDS = ["red", "green", "nir", "swir16", "scl"]
-ROWS, COLS, CELL = 50, 100, 200   # Cells of 200 m, so each picture's small preview is enough.
+CELL = 40*PIXEL   # Cells of 200 m on a 20 by 10 km map, so each picture's small preview is enough.
+ROWS, COLS, PREVIEW = HEIGHT//CELL, WIDTH//CELL, min(3, int(np.log2(CELL/10))-1)
 OPTIONS = {"GDAL_DISABLE_READDIR_ON_OPEN":"EMPTY_DIR", "GDAL_HTTP_MAX_RETRY":"3", "GDAL_HTTP_RETRY_DELAY":"1", "VSI_CACHE":"TRUE"}
 
 
-def search(year):
-    body = {"collections":["sentinel-2-l2a"], "bbox":BBOX, "datetime":f"{year}-01-01T00:00:00Z/{year}-12-31T23:59:59Z", "limit":250,
+def search(start, end):
+    body = {"collections":["sentinel-2-l2a"], "bbox":BBOX, "datetime":f"{start}T00:00:00Z/{end}T23:59:59Z", "limit":250,
             "query":{"eo:cloud_cover":{"lt":50}}}
     request = urllib.request.Request("https://earth-search.aws.element84.com/v1/search", json.dumps(body).encode(),
                                      {"Content-Type":"application/json", "User-Agent":"atlas-builder"})
-    return json.load(urllib.request.urlopen(request, timeout=60))["features"]
+    found = json.load(urllib.request.urlopen(request, timeout=60))["features"]
+    if len(found) < 250:
+        return found
+    half = start+(end-start)//2   # A full page may be cut short, so ask for each half.
+    return search(start, half)+search(half+timedelta(days=1), end)
 
 
 def covers(item):
     """True when this picture's square holds the whole window."""
     left, top = item["assets"]["scl"]["proj:transform"][2::3][:2]
-    w, s, e, n = transform_bounds(EPSG, item["properties"]["proj:epsg"], WEST, TOP-10000, WEST+20000, TOP)
+    w, s, e, n = transform_bounds(EPSG, item["properties"]["proj:epsg"], WEST, TOP-HEIGHT, WEST+WIDTH, TOP)
     return left <= w and e <= left+109800 and n <= top and top-109800 <= s
 
 
 def read(item):
-    """One picture on the 200 m grid. Values are reflectance times 10,000, and the last band names cloud, snow and shadow."""
+    """One picture on the grid. Values are reflectance times 10,000, and the last band names cloud, snow and shadow."""
     out = []
     try:
         with rasterio.Env(**OPTIONS):
             for band in BANDS:
-                level = 3 if band in ("red", "green", "nir") else 2   # The 160 m preview inside each file.
+                level = PREVIEW-(band not in ("red", "green", "nir"))   # The 160 m preview inside each file, or finer on a small map.
                 with rasterio.open(item["assets"][band]["href"], overview_level=level) as src:
                     with WarpedVRT(src, crs=f"EPSG:{EPSG}", transform=from_origin(WEST, TOP, CELL, CELL), width=COLS, height=ROWS,
                                    resampling=Resampling.nearest if band == "scl" else Resampling.average) as grid:
@@ -69,15 +74,17 @@ def read(item):
 def pictures():
     if SAVED.exists():
         saved = np.load(SAVED)
-        if "window" in saved and saved["window"].tolist() == [WEST, TOP, EPSG]:
+        if "window" in saved and saved["window"].tolist() == [WEST, TOP, EPSG] and saved["cells"].shape[2:] == (ROWS, COLS):
             return saved["days"], saved["cells"]
         print("The saved pictures show another area, so this gets new ones")
     with ThreadPoolExecutor(6) as pool:
-        items = [i for found in pool.map(search, YEARS) for i in found]
+        items = [i for found in pool.map(lambda y: search(date(y, 1, 1), date(y, 12, 31)), YEARS) for i in found]
     # Squares overlap. One that holds the whole window is enough.
     whole = Counter(i["properties"]["grid:code"] for i in items if covers(i))
     if whole:
         items = [i for i in items if i["properties"]["grid:code"] == whole.most_common(1)[0][0]]
+    else:
+        items = items[::max(1, len(items)//800)]   # A wide map needs several squares. An even share of their pictures will do.
     print("Reading", len(items), "pictures from", YEARS[0], "to", YEARS[-1], flush=True)
     with ThreadPoolExecutor(32) as pool:
         cells = list(pool.map(read, items))
@@ -108,11 +115,11 @@ PHASES = ["Greenup", "MidGreenup", "Maturity", "Senescence", "MidGreendown", "Do
 
 def leaf_record(leafy):
     """Typical day of the year for each phase, over the cells where most trees and shrubs drop their leaves."""
-    middle = to_degrees.transform(WEST+10000, TOP-5000)
+    middle = to_degrees.transform(WEST+WIDTH/2, TOP-HEIGHT/2)
 
     def ask(phase):
         query = {"latitude":round(middle[1], 4), "longitude":round(middle[0], 4), "band":phase+".Num_Modes_01", "startDate":f"A{YEARS[0]-3}001",
-                 "endDate":f"A{YEARS[-1]}001", "kmAboveBelow":5, "kmLeftRight":10}
+                 "endDate":f"A{YEARS[-1]}001", "kmAboveBelow":-(-HEIGHT//2000), "kmLeftRight":-(-WIDTH//2000)}
         request = urllib.request.Request("https://modis.ornl.gov/rst/api/v1/MCD12Q2/subset?"+urllib.parse.urlencode(query),
                                          headers={"Accept":"application/json", "User-Agent":"atlas-builder"})
         for wait in (5, 20, None):   # The service is often busy for a moment.
@@ -208,9 +215,9 @@ if __name__ == "__main__":
     names = trees.dress(looks, table)
     stays = [k for k in range(7) if k not in map(int, re.findall(r"^ (\d):\[", Path("public/forest.js").read_text(), re.M))]
 
-    # What grows in each 200 m cell, how high it is and which way it faces.
+    # What grows in each cell, how high it is and which way it faces.
     square = lambda a: a.reshape(ROWS, 8, COLS, 8).mean((1, 3))
-    layer = lambda n: rasterio.open(trees.MAPS/f"{n}.tif").read(1)[4:404, 4:804]
+    layer = lambda n: rasterio.open(trees.MAPS/f"{n}.tif").read(1)[4:-4, 4:-4]
     evt, cover = layer("EVT"), square(layer("CC").clip(0, 100)/100)
     share = np.zeros((7, ROWS, COLS))
     for r in table:
@@ -222,7 +229,7 @@ if __name__ == "__main__":
     if open_ground.sum() < 40:
         lands += [int(r["VALUE"]) for r in csv.DictReader(open(trees.MAPS/"LF2024_EVT.csv", encoding="utf-8-sig")) if r["EVT_LF"] in ("Shrub", "Sparse") and not trees.brush(r)]
         open_ground = (square(np.isin(evt, lands)) > .75) & (share.sum(0) < .15)
-    z = rasterio.open("work/dem5.tif").read(1).reshape(ROWS, CELL//5, COLS, CELL//5).mean((1, 3))
+    z = rasterio.open("work/dem5.tif").read(1).reshape(ROWS, 40, COLS, 40).mean((1, 3))
     south, east = np.gradient(z, CELL)
     steep = np.hypot(south, east)
     facing = np.where(steep > .08, south/np.maximum(steep, 1e-6), 0)   # Falls to the north: 1. Falls to the south: -1.

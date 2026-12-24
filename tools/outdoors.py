@@ -14,6 +14,8 @@ import shapely as sh
 from PIL import Image
 
 WEST, TOP = 431000, 4510000
+WIDTH, HEIGHT, CELL = 20000, 10000, 5   # The window and one pixel of the pictures, in meters.
+PX, PY = WIDTH//CELL, HEIGHT//CELL
 STEPS = [25, 30, 35, 40, 45]
 # Transparent below 25 degrees, then yellow through purple.
 COLORS = [(0,0,0,0), (247,222,96,150), (240,160,48,185), (217,83,37,195), (170,32,50,205), (92,42,110,210)]
@@ -59,7 +61,7 @@ def elevation(folder):
 
 
 def bilinear(grid, x, y):
-    u, v = np.clip(np.asarray(x)/5-.5, 0, 3998.999), np.clip(np.asarray(y)/5-.5, 0, 1998.999)
+    u, v = np.clip(np.asarray(x)/CELL-.5, 0, PX-1.001), np.clip(np.asarray(y)/CELL-.5, 0, PY-1.001)
     i, j = u.astype(int), v.astype(int)
     a, b = u-i, v-j
     return (grid[j,i]*(1-a)+grid[j,i+1]*a)*(1-b)+(grid[j+1,i]*(1-a)+grid[j+1,i+1]*a)*b
@@ -67,8 +69,8 @@ def bilinear(grid, x, y):
 
 def slopes(z):
     p = np.pad(z.astype(float), 1, mode="edge")
-    dx = (p[:-2,2:]+2*p[1:-1,2:]+p[2:,2:]-p[:-2,:-2]-2*p[1:-1,:-2]-p[2:,:-2])/40
-    dy = (p[2:,:-2]+2*p[2:,1:-1]+p[2:,2:]-p[:-2,:-2]-2*p[:-2,1:-1]-p[:-2,2:])/40
+    dx = (p[:-2,2:]+2*p[1:-1,2:]+p[2:,2:]-p[:-2,:-2]-2*p[1:-1,:-2]-p[2:,:-2])/(8*CELL)
+    dy = (p[2:,:-2]+2*p[2:,1:-1]+p[2:,2:]-p[:-2,:-2]-2*p[:-2,1:-1]-p[:-2,2:])/(8*CELL)
     return np.degrees(np.arctan(np.hypot(dx, dy)))
 
 
@@ -117,14 +119,14 @@ def build(folder):
     scanned = np.load(".lidar/forest/scanned.npy")
     kernel = 2
     padded = np.pad(cover, kernel, mode="edge")
-    around = sum(padded[j:j+2000, i:i+4000] for j in range(5) for i in range(5))/25
+    around = sum(padded[j:j+PY, i:i+PX] for j in range(5) for i in range(5))/25
 
     def digits(points):
         x, y = np.asarray(points)[:, :2].T
-        i, j = np.clip(x//5, 0, 3999).astype(int), np.clip(y//5, 0, 1999).astype(int)
+        i, j = np.clip(x//CELL, 0, PX-1).astype(int), np.clip(y//CELL, 0, PY-1).astype(int)
         trees = np.minimum(around[j, i]*10, 9).astype(int)
         # The steepest cell beside the tread, since a cut trail bed reads flatter than its hillside.
-        steep = np.max([group[np.clip(j+a, 0, 1999), np.clip(i+b, 0, 3999)] for a in (-1,0,1) for b in (-1,0,1)], axis=0)
+        steep = np.max([group[np.clip(j+a, 0, PY-1), np.clip(i+b, 0, PX-1)] for a in (-1,0,1) for b in (-1,0,1)], axis=0)
         return "".join(map(str, trees)), "".join(map(str, steep)), round(100*float(scanned[j, i].mean()))
 
     road = sh.line_merge(sh.MultiLineString(atlas["roads"]))
@@ -159,10 +161,11 @@ def build(folder):
     for name, kind, x, y in NAMES:
         meters = float(bilinear(z, x, y))
         if kind == "peak":
-            j, i = int(y//5), int(x//5)
-            box = high[j-16:j+17, i-16:i+17]
+            n = max(1, 80//CELL)
+            j, i = max(0, int(y//CELL)-n), max(0, int(x//CELL)-n)
+            box = high[j:j+2*n+1, i:i+2*n+1]
             dj, di = np.unravel_index(box.argmax(), box.shape)
-            x, y, meters = (i-16+di)*5+2.5, (j-16+dj)*5+2.5, float(box.max())
+            x, y, meters = (i+di+.5)*CELL, (j+dj+.5)*CELL, float(box.max())
         places.append([name, kind, round(x), round(y), round(meters*3.28084/10)*10])
 
     data = {"road":{"points":points, "length":round(road.length, 2), "gate":gate_at, "booth":booth_at},

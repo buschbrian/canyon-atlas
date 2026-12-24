@@ -298,7 +298,7 @@ function showLidarPoint(point,label,station){
  tab='Plan';era='relief';place=null;selected='';visible.roads=true
  document.body.classList.remove('full')
  lidarPoint={point,label,station}
- angle=0;zoom=8;x0=point[0];y0=point[1]
+ angle=0;zoom=Math.max(1,8*FAR);x0=point[0];y0=point[1]
  if(tilt)y0-=1.133*(elev(x0,y0)-2050)
  renderPanel();paint()
 }
@@ -348,7 +348,7 @@ function placeButtons(){
   }
  }
  if(era==='relief'&&!entrance)for(let [name,kind,u,v] of [...O.places,['Millcreek','city',1360,5560]]){
-  if(zoom<{peak:.7,city:.7,lake:1.6,pass:2.2,basin:2.2,spring:4}[kind])continue
+  if(zoom<{peak:.7,city:.7,lake:1.6,pass:2.2,basin:2.2,spring:4}[kind]*(kind==='peak'?1:Math.max(1,FAR)))continue
   let [x,y]=project(u,v);if(room(x,y-12,name))html+='<div class="place '+kind+'" style="left:'+x+'px;top:'+y+'px">'+name+({peak:'<br>▲',pass:'<br>⌒',spring:'<br>•'}[kind]||'')+'</div>'
  }
  if(lidarPoint&&tab==='Plan'&&!entrance){
@@ -381,7 +381,7 @@ function handleVisitClick(b){
  if(d.zones){visible.wilderness=true;visible.watershed=true;tab='Land';era='relief';renderPanel();paint()}
  if(b.id==='backList'||b.id==='backPlaces')goPlaces(category)
  if(b.id==='flip'){reverse=!reverse;sample=activeProfile.pts.length-1-sample;renderPanel();$('flip').focus({preventScroll:true})}
- if(b.id==='locate'){let [x,y]=activeProfile.pts[sample];x0=x;y0=y-(tilt?1.133*(elev(x,y)-2050):0);angle=0;zoom=Math.max(zoom,5);paint()}
+ if(b.id==='locate'){let [x,y]=activeProfile.pts[sample];x0=x;y0=y-(tilt?1.133*(elev(x,y)-2050):0);angle=0;zoom=Math.max(zoom,5*FAR);paint()}
  if(b.id==='today')changeDate(today(),true)
  if(d.day){let day=new Date(date+'T12:00:00Z');day.setUTCDate(day.getUTCDate()+Number(d.day));changeDate(day.toISOString().slice(0,10))}
 }
@@ -555,7 +555,7 @@ function trailRows(){
 function modeClick(b){
  if(b.dataset.mode){
   activity=b.dataset.mode;tab='Trails';selected='';place=null;query='';era='relief';renderPanel();reset()
-  if(activity==='BST'){tilt=false;angle=0;x0=3450;y0=5250;zoom=Math.max(1,Math.min(w/8600,(h-148)/10500)/Math.min(w/22000,h/12200));paint()}
+  if(activity==='BST'){tilt=false;angle=0;x0=3450;y0=5250;zoom=Math.max(1,Math.min(w/8600,(h-148)/10500)/fit());paint()}
  }
  if(b.dataset.compare){visible.osm=!visible.osm;b.setAttribute('aria-pressed',visible.osm);b.textContent=visible.osm?'Hide OSM reference':'Compare OSM lines';paint()}
 }
@@ -591,8 +591,8 @@ function selectable(k,r){
 }
 
 const mesh=new Uint16Array(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer)
-const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),closest=26
-let w,h,zoom=1,angle=-.135,tilt=true,x0=10000,y0=5000,factor,selected='',place=null,tab='Plan',era='relief',opacity=.88,query='',renderer,scene,cam,texture,land,skirt,frame=0
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),closest=Math.max(4,26*FAR)
+let w,h,zoom=1,angle=-.135,tilt=true,x0=WIDE/2,y0=HIGH/2,factor,selected='',place=null,tab='Plan',era='relief',opacity=.88,query='',renderer,scene,cam,texture,land,skirt,frame=0
 const visible={bst:true,access:false,osm:false,roads:true,streams:true,trails:true,places:true,sites:false,forest:false,wilderness:false,cities:true,watershed:false,winter:false,trees:true,season:true,sun:false,slope:false}
 const layers=[
  ['wilderness','Mount Olympus Wilderness','#705087','Federal designation, shown over ownership.'],
@@ -612,28 +612,28 @@ const eras={relief:['Terrain','USGS 3DEP · LiDAR relief'],early:['1952 / 1955',
 const feet=m=>Math.round(m*3.28084/10)*10,fmt=m=>feet(m).toLocaleString('en-US')+' ft'
 const img={},base=document.createElement('canvas'),ctx=base.getContext('2d')
 let pen=ctx
-base.width=4000;base.height=2000
+base.width=PX;base.height=PY
 let overlay=false
 function elev(x,y){
- let i=clamp(x/25,0,799.999999),j=clamp(y/25,0,399.999999)
- const k=Math.floor(i)+801*Math.floor(j)
+ let i=clamp(x/STEP,0,COLS-1e-6),j=clamp(y/STEP,0,ROWS-1e-6)
+ const k=Math.floor(i)+LINE*Math.floor(j)
  i%=1;j%=1
  // Match the two triangles in each PlaneGeometry cell for picking and pins.
- return i+j<=1?mesh[k]*(1-i-j)+mesh[k+1]*i+mesh[k+801]*j:
-  mesh[k+802]*(i+j-1)+mesh[k+1]*(1-j)+mesh[k+801]*(1-i)
+ return i+j<=1?mesh[k]*(1-i-j)+mesh[k+1]*i+mesh[k+LINE]*j:
+  mesh[k+LINE+1]*(i+j-1)+mesh[k+1]*(1-j)+mesh[k+LINE]*(1-i)
 }
 function setup(){
  let c=document.createElement('canvas')
  if(window.THREE&&c.getContext('webgl2',{alpha:true,antialias:true})){
  renderer=new THREE.WebGLRenderer({canvas:c,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio))
- scene=new THREE.Scene();cam=new THREE.OrthographicCamera(-1,1,1,-1,1,100000)
+ scene=new THREE.Scene();cam=new THREE.OrthographicCamera(-1,1,1,-1,1,100000*Math.max(1,FAR))
  texture=new THREE.CanvasTexture(base);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
- let geo=new THREE.PlaneGeometry(20000,10000,800,400),p=geo.attributes.position
+ let geo=new THREE.PlaneGeometry(WIDE,HIGH,COLS,ROWS),p=geo.attributes.position
  for(let i=0;i<mesh.length;i++)p.setZ(i,(mesh[i]-2050)*1.45)
  land=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));scene.add(land)
  let sides=[],colors=[]
  for(let j=0;j<4;j++){
-  const n=j%2?400:800,idx=[0,800,321200,320400][j],step=[1,801,-1,-801][j]
+  const n=j%2?ROWS:COLS,idx=[0,COLS,LINE*(ROWS+1)-1,LINE*ROWS][j],step=[1,LINE,-1,-LINE][j]
   for(let i=0;i<n;i++){
    let a=idx+i*step,b=a+step
    for(let [id,z] of [[a,1],[b,1],[a,0],[b,1],[b,0],[a,0]]){
@@ -657,20 +657,20 @@ function project(x,y){
 function draw(){
  frame=0
  if(window.Flight?.on){Flight.aim();renderMap();$('labels').innerHTML=flightLabels();return}
- factor=Math.min(w/22000,h/(tilt?13200:12200))*zoom
+ factor=fit()*zoom
  if(renderer){
  let s=Math.sin(angle),c=Math.cos(angle),a=tilt?38*Math.PI/180:0
- let center=new THREE.Vector3(x0-10000,5000-y0,0)
- cam.position.set(s*Math.sin(a),-c*Math.sin(a),Math.cos(a)).multiplyScalar(36000).add(center)
+ let center=new THREE.Vector3(x0-WIDE/2,HIGH/2-y0,0)
+ cam.position.set(s*Math.sin(a),-c*Math.sin(a),Math.cos(a)).multiplyScalar(36000*Math.max(1,FAR)).add(center)
  cam.up.set(-s,c,0);cam.lookAt(center)
  cam.right=w/2/factor;cam.left=-cam.right;cam.top=h/2/factor;cam.bottom=-cam.top;cam.updateProjectionMatrix()
  land.scale.z=tilt?1:0;skirt.visible=tilt;renderMap()
  }else{
- let g=view.firstChild.getContext('2d');g.resetTransform();g.clearRect(0,0,w,h);g.translate(w/2,h/2);g.rotate(angle);g.scale(factor,factor);g.drawImage(base,-x0,-y0,20000,10000)
+ let g=view.firstChild.getContext('2d');g.resetTransform();g.clearRect(0,0,w,h);g.translate(w/2,h/2);g.rotate(angle);g.scale(factor,factor);g.drawImage(base,-x0,-y0,WIDE,HIGH)
  }
  $('north').style.transform='rotate('+angle+'rad)'
  $('flat').classList.toggle('on',!tilt);$('raised').classList.toggle('on',tilt)
- const mi=[2,1,.5,.25,.1,.05,.025].find(n=>n*1609*factor<w*.18)||.025
+ const mi=[20,10,5,2,1,.5,.25,.1,.05,.025].find(n=>n*1609*factor<w*.18)||.025
  $('ruler').style.width=mi*1609*factor+'px';$('miles').textContent=(tilt?'≈ ':'')+mi+' mi'
  $('hint').hidden=zoom>2
  $('hint').textContent='Drag to pan   ·   Scroll to zoom'+(tilt?'   ·   1.45× vertical scale':'')+(!renderer?'   ·   WebGL unavailable':'')
@@ -679,17 +679,17 @@ function draw(){
 function labels(){placeButtons()}
 function path(lines,color,width,dash=[],fill=false){
  pen.beginPath()
- for(let line of lines)line.forEach(([x,y],i)=>i?pen.lineTo(x*.2,y*.2):pen.moveTo(x*.2,y*.2))
+ for(let line of lines)line.forEach(([x,y],i)=>i?pen.lineTo(x/CELL,y/CELL):pen.moveTo(x/CELL,y/CELL))
  if(fill){pen.fillStyle=fill;pen.fill('evenodd')}
  pen.lineWidth=width;pen.strokeStyle=color;pen.setLineDash(dash);pen.stroke()
 }
 function paint(){
  if(!img.relief)return
- ctx.globalAlpha=1;ctx.drawImage(img.relief,0,0,4000,2000)
- if(era!=='relief' && img[era]){ctx.globalAlpha=opacity;ctx.drawImage(img[era],0,0,4000,2000);ctx.globalAlpha=1}
+ ctx.globalAlpha=1;ctx.drawImage(img.relief,0,0,PX,PY)
+ if(era!=='relief' && img[era]){ctx.globalAlpha=opacity;ctx.drawImage(img[era],0,0,PX,PY);ctx.globalAlpha=1}
  paintForest();paintSteep();paintSun()
  ctx.lineJoin='round';ctx.lineCap='round'
- let m=1.2/Math.pow(zoom,.54),items=[]
+ let m=lineWidth(),items=[]
  const legend=(color,str)=>{const item='<span><i style="background:'+color+'"></i>'+str+'</span>';if(!items.includes(item))items.push(item)}
  if(visible.slope&&era==='relief')items.push('<span class="ramp">25° '+slopeColors.slice(1).map(c=>'<i style="background:'+c+'"></i>').join('')+' 45°+</span>')
  if(era==='relief'||tab==='Land'){
@@ -777,20 +777,20 @@ function fitSection(){
  const xs=pts.map(p=>p[0]),ys=pts.map(([x,y])=>y-(tilt?1.133*(elev(x,y)-2050):0))
  const dx=Math.max(...xs)-Math.min(...xs),dy=Math.max(...ys)-Math.min(...ys)
  angle=0;x0=Math.min(...xs)+dx/2;y0=Math.min(...ys)+dy/2
- const f=Math.min(w/22000,h/(tilt?13200:12200))
- zoom=clamp(Math.min((w-108)/(dx+400),(h-(w<520?148:246))/(dy*(tilt?.788:1)+350))/f,.7,5)
+ const f=fit()
+ zoom=clamp(Math.min((w-108)/(dx+400),(h-(w<520?148:246))/(dy*(tilt?.788:1)+350))/f,.7,Math.max(2,5*FAR))
  if(w<540)x0+=14/(zoom*f)
 }
 function focusMap(){
  angle=0
  if(selected)fitSection()
  else if(place!==null){
-  x0=D.places[place][2];y0=D.places[place][3];zoom=5
+  x0=D.places[place][2];y0=D.places[place][3];zoom=Math.max(1,5*FAR)
   if(tilt)y0-=1.133*(elev(x0,y0)-2050)
  }
  paint()
 }
-function reset(){lidarPoint=null;zoom=1;angle=tilt?-.135:0;x0=10000;y0=5000;paint()}
+function reset(){lidarPoint=null;zoom=1;angle=tilt?-.135:0;x0=WIDE/2;y0=HIGH/2;paint()}
 function scale(n){zoom=clamp(zoom*n,.7,closest);paint()}
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return
@@ -897,8 +897,8 @@ panel.onchange=e=>{let k=e.target.dataset.layer;if(k)visible[k]=e.target.checked
 function pan(dx,dy){
  if(window.Flight?.on){Flight.yaw-=dx*.004;Flight.high=clamp(Flight.high+dy*.008,.35,5);redraw();return}
  dy/=tilt?.788:1
- x0=clamp(x0-(Math.cos(angle)*dx+Math.sin(angle)*dy)/factor,0,20000)
- y0=clamp(y0-(-Math.sin(angle)*dx+Math.cos(angle)*dy)/factor,0,10000);redraw()
+ x0=clamp(x0-(Math.cos(angle)*dx+Math.sin(angle)*dy)/factor,0,WIDE)
+ y0=clamp(y0-(-Math.sin(angle)*dx+Math.cos(angle)*dy)/factor,0,HIGH);redraw()
 }
 function trailHit(line,x,y,projectPoint){
  let best=Infinity,at=0,length=0

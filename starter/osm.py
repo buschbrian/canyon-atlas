@@ -21,13 +21,13 @@ import urllib.request
 import numpy as np
 import shapely as sh
 
-from area import BBOX, ROAD, ROAD_ON_MAP, TOP, TRAIL_ID, TRAIL_NAME, WEST, to_degrees, to_grid
+from area import BBOX, HEIGHT, ROAD, ROAD_ON_MAP, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, to_degrees, to_grid
 
 WORK = Path("work")
 SAVED, MATCHES, AGENCY, NAMED = WORK/"osm.json", WORK/"osm_matches.csv", WORK/"trails_agency.geojson", WORK/"names.csv"
 SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 PATHS = ("path", "track", "footway", "bridleway", "cycleway", "steps")
-WINDOW = sh.box(WEST, TOP-10000, WEST+20000, TOP)
+WINDOW = sh.box(WEST, TOP-HEIGHT, WEST+WIDTH, TOP)
 MILE = 1609.344
 
 

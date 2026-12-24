@@ -21,10 +21,13 @@ from PIL import Image
 LIDAR = Path(".lidar")
 OUT = LIDAR/"forest"
 WEST, TOP = 431000, 4510000
+WIDTH, HEIGHT, CELL = 20000, 10000, 5   # The window and one pixel of the pictures, in meters.
+PX, PY, STEP = WIDTH//CELL, HEIGHT//CELL, CELL*5   # LANDFIRE grids have one cell for every five pixels.
 EARLY = "UT_StatewideNCentral_2020_A20"
 RECENT = "UT_2023SaltLakeCo_C24"
-CHUNK = 512
-COLS, ROWS = 40, 20
+CHUNK = 512*CELL/5   # One tile of trees, in meters.
+COLS, ROWS = int(np.ceil(WIDTH/CHUNK)), int(np.ceil(HEIGHT/CHUNK))
+INSIDE = Path("work/inside.npy")   # The area someone drew, if they did.
 BASE = 22  # percent
 LOW, HIGH = 3, 45  # Meters above ground. Shrubs stay in the canopy layer only.
 
@@ -195,8 +198,8 @@ def spread(grid, blank):
 
 def landfire(name):
     with rasterio.open(LIDAR/"landfire"/(name+".tif")) as src:
-        assert src.crs.to_epsg() == 26912 and src.res == (25, 25) and src.bounds.left == 430900 and src.bounds.top == 4510100
-        return src.read(1)[4:404, 4:804]
+        assert src.crs.to_epsg() == 26912 and src.res == (STEP, STEP) and src.bounds.left == WEST-4*STEP and src.bounds.top == TOP+4*STEP
+        return src.read(1)[4:4+PY//5, 4:4+PX//5]
 
 
 def mixes(evt):
@@ -236,7 +239,7 @@ def pack():
         stands = (kind != 255) & (kind != OTHER)
         ground = kind = spread(kind, 255)
         shrub = np.zeros(evt.shape)
-    cover = np.zeros((2000, 4000), dtype="f4")
+    cover = np.zeros((PY, PX), dtype="f4")
     height = np.zeros_like(cover)
     scanned = np.zeros(cover.shape, dtype=bool)
     found = []
@@ -252,27 +255,30 @@ def pack():
         found.append(np.stack([d["x"], d["y"], d["h"], np.minimum(d["r"], .9+.17*d["h"])], 1)[own])
         scanned[area] |= new
     # Small gaps are water, road or shadow. Only broad gaps are unsurveyed.
-    scanned |= scanned.reshape(200, 10, 400, 10).mean((1, 3)).repeat(10, 0).repeat(10, 1) > .4
+    scanned |= scanned.reshape(PY//10, 10, PX//10, 10).mean((1, 3)).repeat(10, 0).repeat(10, 1) > .4
     measured = np.concatenate(found) if found else np.zeros((0, 4), "f4")
     rng = np.random.default_rng(1312)
-    # Elsewhere: a jittered 5 m grid thinned by the mapped cover, at the mapped height.
+    # Elsewhere: a jittered grid thinned by the mapped cover, at the mapped height. Each tree stands for many where cells are large.
     up = lambda a: a.repeat(5, 0).repeat(5, 1)
     wooded = up(stands)
+    if INSIDE.exists():
+        wooded &= np.load(INSIDE)
+        shrub = shrub*np.load(INSIDE)[2::5, 2::5]
     mapped = np.where(wooded, up(cc)/100, 0)
     fill = ~scanned
     # Drawn softer than the scan, since these cells come from a 30 m map.
-    soft = lambda a: np.asarray(Image.fromarray(a[::5, ::5].astype("f4")).resize((4000, 2000), Image.Resampling.BICUBIC))
+    soft = lambda a: np.asarray(Image.fromarray(a[::5, ::5].astype("f4")).resize((PX, PY), Image.Resampling.BICUBIC))
     cover[fill] = np.clip(soft(mapped), 0, 1)[fill]
     height[fill] = np.clip(soft(mapped*up(ch)/10), 0, 30)[fill]
-    j, i = np.nonzero(fill & (rng.random(cover.shape) < mapped*.24))
+    j, i = np.nonzero(fill & (rng.random(cover.shape) < mapped*.24*min(1, (CELL/5)**2)))
     tall = up(ch)[j, i]/10*rng.uniform(.65, 1.25, len(j))
     keep = tall >= LOW
     j, i, tall = j[keep], i[keep], np.minimum(tall[keep], 32)
-    estimate = np.stack([(i+rng.random(len(i)))*5, (j+rng.random(len(j)))*5, tall, .8+.1*tall], 1)
+    estimate = np.stack([(i+rng.random(len(i)))*CELL, (j+rng.random(len(j)))*CELL, tall, .8+.1*tall], 1)
     trees = np.concatenate([measured, estimate])
     # Offset the lookup within a 30 m type cell so stand edges do not form squares.
-    u = np.clip((trees[:, 0]+rng.normal(0, 9, len(trees)))//25, 0, 799).astype(int)
-    v = np.clip((trees[:, 1]+rng.normal(0, 9, len(trees)))//25, 0, 399).astype(int)
+    u = np.clip((trees[:, 0]+rng.normal(0, 9, len(trees)))//STEP, 0, PX//5-1).astype(int)
+    v = np.clip((trees[:, 1]+rng.normal(0, 9, len(trees)))//STEP, 0, PY//5-1).astype(int)
     group = kind[v, u].copy()
     if MIXES.exists():
         # Two trees in five differ from their patch. The mix over the whole type stays as given.
@@ -285,8 +291,8 @@ def pack():
     # Any prefix of a chunk is an even sample that favors its taller trees.
     order = np.lexsort((-rng.random(len(trees))**(1/trees[:, 2]), row*COLS+col))
     col, row, group, t = col[order], row[order], group[order].astype("<u4"), trees[order]
-    px = np.minimum((t[:, 0]-col*CHUNK)*2, 1023).astype("<u4")
-    py = np.minimum((t[:, 1]-row*CHUNK)*2, 1023).astype("<u4")
+    px = np.minimum((t[:, 0]-col*CHUNK)*1024/CHUNK, 1023).astype("<u4")
+    py = np.minimum((t[:, 1]-row*CHUNK)*1024/CHUNK, 1023).astype("<u4")
     ph = np.clip(np.rint(t[:, 2])-2, 0, 31).astype("<u4")
     pr = np.clip(np.rint((t[:, 3]-1)*2), 0, 7).astype("<u4")
     counts = np.bincount(row*COLS+col, minlength=COLS*ROWS).astype("<u4")

@@ -12,21 +12,30 @@ import re
 
 import numpy as np
 import rasterio
+from rasterio.features import rasterize
 import shapely as sh
 from PIL import Image
 
-from area import ENTRANCE, EPSG, GATE, TOP, TRAIL_ID, TRAIL_NAME, WEST, stretch, to_grid
+from area import CELL, ENTRANCE, EPSG, GATE, HEIGHT, OUTLINE, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, stretch, to_grid
 
 IN = Path("work")   # dem5.tif, trails.geojson, roads.geojson, places.csv, and lakes.geojson and streams.geojson if you have them
 FEET = 3.28084
+PX, PY = WIDTH//CELL, HEIGHT//CELL   # The size of the pictures. The surface has one height for every five pixels.
 
 with rasterio.open(IN/"dem5.tif") as src:
-    assert src.shape == (2000, 4000) and src.res == (5, 5), "dem5.tif must be 4000 x 2000 cells of 5 m"
+    assert src.shape == (PY, PX) and src.res == (CELL, CELL), f"dem5.tif must be {PX} x {PY} cells of {CELL} m"
     assert src.crs.to_epsg() == EPSG and (src.bounds.left, src.bounds.top) == (WEST, TOP), "dem5.tif is not on the window"
     z = src.read(1).astype("f4")
     assert np.isfinite(z).all() and z.min() > -100, "dem5.tif has holes. Add another source or fill them first"
 
-window = sh.box(0, 0, 20000, 10000)
+window = sh.box(0, 0, WIDTH, HEIGHT)
+area = []   # Your outline, if you drew one. Trails that touch it stay whole, and the ground outside it is paler.
+if OUTLINE:
+    OUTLINE = sh.make_valid(sh.simplify(sh.transform(OUTLINE, lambda a: (a-[WEST, TOP])*[1, -1]), CELL))
+    area = [[sh.get_coordinates(ring).round().tolist() for ring in (p.exterior, *p.interiors)] for p in sh.get_parts(OUTLINE) if p.geom_type == "Polygon"]
+    np.save(IN/"inside.npy", rasterize([OUTLINE], (PY, PX), transform=rasterio.Affine(CELL, 0, 0, 0, CELL, 0)).astype(bool))
+else:
+    (IN/"inside.npy").unlink(missing_ok=True)
 
 
 def read(name, key):
@@ -52,7 +61,7 @@ def lines(geometries):
 
 
 def height(x, y):
-    u, v = np.clip(np.asarray(x)/5-.5, 0, 3998.999), np.clip(np.asarray(y)/5-.5, 0, 1998.999)
+    u, v = np.clip(np.asarray(x)/CELL-.5, 0, PX-1.001), np.clip(np.asarray(y)/CELL-.5, 0, PY-1.001)
     i, j = u.astype(int), v.astype(int)
     a, b = u-i, v-j
     return (z[j, i]*(1-a)+z[j, i+1]*a)*(1-b)+(z[j+1, i]*(1-a)+z[j+1, i+1]*a)*b
@@ -90,7 +99,7 @@ def trail_key(p):
 routes = {}
 for key, geometries in sorted(read("trails.geojson", trail_key).items()):
     parts, clipped = lines(geometries)
-    if not parts:
+    if not parts or OUTLINE and not any(p.intersects(OUTLINE) for p in parts):
         continue
     profiles = [profile(p) for p in parts]
     ft = [p[2] for q in profiles for p in q["points"]]
@@ -111,7 +120,7 @@ with open(IN/"places.csv", newline="") as fp:
     for r in csv.DictReader(fp):   # name,kind,lon,lat,zone,note,trails
         x, y = to_grid.transform(float(r["lon"]), float(r["lat"]))
         x, y = round(x-WEST), round(TOP-y)
-        assert 0 <= x <= 20000 and 0 <= y <= 10000, r["name"]+" is outside the window"
+        assert 0 <= x <= WIDTH and 0 <= y <= HEIGHT, r["name"]+" is outside the window"
         row = [r["name"], r["kind"], x, y, round(float(height(x, y))), r["zone"] or "sites"]
         places.append(row+[r["note"], r["trails"]] if r["kind"] == "PARKING" else row)
 
@@ -128,22 +137,24 @@ D = {"cities":[], "forest":[], "wilderness":[], "watershed":[], "lakes":lakes, "
      "history":[], "bstCodes":[], "accessCodes":[], "upper":[], "osmLines":[], "osmWays":0, "wasatch":[],
      "junction":start, "canyonStart":start, "roadLabels":[start, start, start], "booth":start, "boothMiles":0}
 
-# The 3D surface: one height every 25 m, little-endian. Tenths of a meter above -100 m, or whole meters in a copy made before that change.
-mesh = np.asarray(Image.fromarray(z).resize((801, 401), Image.Resampling.BILINEAR))
+if area:
+    D["area"] = area
+
+# The 3D surface: one height every five cells, little-endian. Tenths of a meter above -100 m, or whole meters in a copy made before that change.
+mesh = np.asarray(Image.fromarray(z).resize((PX//5+1, PY//5+1), Image.Resampling.BILINEAR))
 fine = "v=>v/10-100" in Path("public/app.js").read_text()
 raw = base64.b64encode(np.rint((mesh.clip(-100, 6400)+100)*10 if fine else np.maximum(mesh, 0)).astype("<u2").tobytes()).decode()
 
 # Relief: tinted heights, light from the northwest, and contours every 50 m, or closer in flat country.
 steeper = stretch(float(z.min()), float(z.max()))/1.45
 STEP = next(s for s in (50, 20, 10, 5, 2, 1) if s <= max(1, 72/steeper))
-north, east = np.gradient(z, 5)
 light = 0
 for smooth in (1, 4, 12):
-    small = np.asarray(Image.fromarray(z).resize((4000//smooth, 2000//smooth), Image.Resampling.BOX))
-    g = np.gradient(small, 5*smooth)
+    small = np.asarray(Image.fromarray(z).resize((PX//smooth, PY//smooth), Image.Resampling.BOX))
+    g = np.gradient(small, CELL*smooth)
     slope, aspect = np.arctan(1.6*steeper*np.hypot(*g)), np.arctan2(g[0], -g[1])
     one = np.sin(np.pi/4)*np.cos(slope)+np.cos(np.pi/4)*np.sin(slope)*np.cos(np.radians(135)-aspect)
-    light = light+np.asarray(Image.fromarray(one.astype("f4")).resize((4000, 2000), Image.Resampling.BICUBIC))/3
+    light = light+np.asarray(Image.fromarray(one.astype("f4")).resize((PX, PY), Image.Resampling.BICUBIC))/3
 low, high = np.percentile(z, [1, 99])
 stops = np.array([[232, 226, 190], [186, 206, 158], [146, 184, 146], [198, 204, 166], [252, 238, 218]], float)   # low to high
 t = np.clip((z-low)/max(high-low, 1), 0, 1)*4
@@ -156,7 +167,7 @@ edge[0] = edge[:, 0] = False
 color[edge] *= .88
 Image.fromarray(np.clip(color, 0, 255).astype("u1")).save("public/relief.jpg", quality=88)
 
-Path("public/data.js").write_text("const D="+json.dumps(D, separators=(",", ":"), ensure_ascii=False)
+Path("public/data.js").write_text(f"const Area={{width:{WIDTH},height:{HEIGHT},cell:{CELL}}}\nconst D="+json.dumps(D, separators=(",", ":"), ensure_ascii=False)
     +'\nconst imgs={"relief":"relief.jpg"}\nconst sheets=[]\nconst documentsByName={}\nconst raw=atob("'+raw+'")\n')
 print(len(routes), "trails,", sum(len(r["profiles"]) for r in routes.values()), "profiles,", len(places), "places,", len(lakes), "lakes. Heights",
       round(float(z.min())), "to", round(float(z.max())), "m")
