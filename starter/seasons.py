@@ -13,6 +13,7 @@ import csv
 import json
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 
@@ -28,7 +29,7 @@ from area import BBOX, COLOR, EPSG, TOP, WEST, to_degrees
 import trees
 
 YEARS = range(date.today().year-5, date.today().year+1)
-SAVED = Path("work/satellite.npz")
+SAVED, LEAVES = Path("work/satellite.npz"), Path("work/leaves.json")   # Kept from the first run. Delete them for fresh data.
 BANDS = ["red", "green", "nir", "swir16", "scl"]
 ROWS, COLS, CELL = 50, 100, 200   # Cells of 200 m, so each picture's small preview is enough.
 OPTIONS = {"GDAL_DISABLE_READDIR_ON_OPEN":"EMPTY_DIR", "GDAL_HTTP_MAX_RETRY":"3", "GDAL_HTTP_RETRY_DELAY":"1", "VSI_CACHE":"TRUE"}
@@ -114,10 +115,20 @@ def leaf_record(leafy):
                  "endDate":f"A{YEARS[-1]}001", "kmAboveBelow":5, "kmLeftRight":10}
         request = urllib.request.Request("https://modis.ornl.gov/rst/api/v1/MCD12Q2/subset?"+urllib.parse.urlencode(query),
                                          headers={"Accept":"application/json", "User-Agent":"atlas-builder"})
-        return json.load(urllib.request.urlopen(request, timeout=120))
+        for wait in (5, 20, None):   # The service is often busy for a moment.
+            try:
+                return json.load(urllib.request.urlopen(request, timeout=60))
+            except (OSError, ValueError):
+                if wait is None:
+                    raise
+                time.sleep(wait)
 
-    with ThreadPoolExecutor(6) as pool:
-        found = list(pool.map(ask, PHASES))
+    if LEAVES.exists():
+        found = json.loads(LEAVES.read_text())
+    else:
+        with ThreadPoolExecutor(6) as pool:
+            found = list(pool.map(ask, PHASES))
+        LEAVES.write_text(json.dumps(found))
     size, rows, cols = found[0]["cellsize"], found[0]["nrows"], found[0]["ncols"]
     x = float(found[0]["xllcorner"])+(np.arange(cols)+.5)*size
     y = float(found[0]["yllcorner"])+(np.arange(rows)[::-1]+.5)*size

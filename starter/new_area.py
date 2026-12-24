@@ -10,6 +10,7 @@ import csv
 import html
 import json
 import re
+import numpy as np
 import rasterio
 
 from area import (CLOCK, CONTACT, ENTRANCE, EPSG, GATE, MERIDIAN, PUBLISHER, ROAD, RULES, TIMEZONE, TITLE, TOP, WEST,
@@ -21,6 +22,7 @@ with rasterio.open("work/dem5.tif") as src:
     LOW, HIGH = float(z.min()), float(z.max())
     MIDDLE, STRETCH = round((LOW+HIGH)/2), stretch(LOW, HIGH)
     assert z.min() > -100, "work/dem5.tif has holes. Fill them first"
+    FLAT = float((np.hypot(*np.gradient(z.astype("f4"), 5)) > np.tan(np.radians(25))).mean()) < .001
 quote = lambda s: json.dumps(html.escape(s, quote=False), ensure_ascii=False)
 files = {}
 
@@ -59,7 +61,8 @@ for name, count in [(APP, 4), (FLIGHT, 1), (TRIPS, 1)]:
     edit(name, "1.133*(", f"{STRETCH*.61566/.788:.3f}*(", count)
 for name, find, count in [(APP, ")*1.45", 2), (APP, "1.45× vertical scale", 1), (TREES, ")*1.45}", 1), (FLIGHT, ")*1.45+3)", 1), (FLIGHT, "flightRise/1.45", 1)]:
     edit(name, find, find.replace("1.45", f"{STRETCH:g}"), count)
-if STRETCH > 1.45:
+if STRETCH > 1.45:   # Flyovers use nearly true heights. Trees keep their size there while the ground is pressed down.
+    edit(FLIGHT, "Forest.uniforms.tall.value=1\n", f"Forest.uniforms.tall.value={STRETCH/1.45:.3g}\n")
     edit(APP, "p.getZ(id):-1350)", f"p.getZ(id):{-round((HIGH-MIDDLE)*STRETCH)-300})")
 NAMES = Path("work/names.csv")
 if NAMES.exists() and not any(r["kind"] == "peak" for r in csv.DictReader(NAMES.open())):
@@ -164,6 +167,11 @@ edit(APP, "'Canyon trails'", "'Trails'")
 
 # Page header, footer and notices.
 PAGE, name = "public/index.html", html.escape(TITLE)
+if FLAT:   # Almost nothing is as steep as 25 degrees, so there is no slope layer to show and no avalanche terrain.
+    edit(APP, "+'</div>':'')+\n  row('slope','Slope angle','25° and steeper from LiDAR')+(Steep.state==='failed'?'<small>The slope layer could not load.</small>':'')", "+'</div>':'')")
+    edit(APP, " Avalanche information is separate.", "")
+    function(TRIPS, "tripAvalanche()", "return ''")
+    edit(PAGE, "Map look: trees, season, sun and slope angle", "Map look: trees, season and sun")
 edit(PAGE, re.compile(r"<title>.*?</title>"), "<title>"+name+" • Recreation atlas</title>")
 edit(PAGE, re.compile(r'<meta name="description" content=".*?">'), '<meta name="description" content="Trails, parking and terrain for '+name+' on a 3D map.">')
 edit(PAGE, re.compile(r'<link rel="canonical".*?>'), "")
