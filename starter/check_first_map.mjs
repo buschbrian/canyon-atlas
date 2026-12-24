@@ -1,9 +1,10 @@
 // First-map check from the atlas wiki. It stands in for tests/check.mjs until you have adapted that file.
+// It reads public/. To check another folder, name it: node starter/check_first_map.mjs examples/snowies
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import vm from 'node:vm'
 
-const files = readdirSync('public'), read = f => readFileSync('public/'+f,'utf8')
+const folder = process.argv[2]||'public', files = readdirSync(folder), read = f => readFileSync(folder+'/'+f,'utf8')
 for (const f of files.filter(f => f.endsWith('.js')&&!f.startsWith('three'))) new vm.Script(read(f),{filename:f})
 const {D,raw,O,offline} = vm.runInNewContext(read('data.js')+'\n'+read('outdoors.js')+'\n'+read('flight.js').match(/const offlineFiles=\[[^\]]+\]/)[0]+
   '\n;({D,raw,O,offline:offlineFiles})',{atob})

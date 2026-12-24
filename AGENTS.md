@@ -2,7 +2,7 @@
 
 A 3D recreation map made of static files, plus a guide to building one somewhere else. People follow the same guide you do: `docs/wiki/README.md`. This file tells you where to start, what to run and what never to do.
 
-`public/` is the Mill Creek Canyon map. `examples/huntsville/` is a second map made with the guide. The website has no framework, packages, server program or build step. Building data needs Python packages, listed on page 4. Python writes data files, and the browser draws them.
+`public/` is the Mill Creek Canyon map. `examples/` holds test maps of other places, made with the guide. The website has no framework, packages, server program or build step. Building data needs Python packages, listed on page 4. Python writes data files, and the browser draws them.
 
 ## Pick your task
 
@@ -17,7 +17,8 @@ A 3D recreation map made of static files, plus a guide to building one somewhere
 | Weather or other live data | `docs/wiki/11-live-feeds.md` | `public/app.js`, `public/conditions.js` |
 | Closures, fees or dog rules | `docs/wiki/12-access-rules.md` | `public/access.js` for closures and fees. `dayRules` and `routeAdvice` in `public/app.js` for dogs and bikes |
 | A quick picture of the whole project | `docs/wiki/00-visual-guide.md` | Nothing |
-| To play with the sandbox | `examples/huntsville/README.md` | `examples/huntsville/` |
+| To play with a test map | The `README.md` in `examples/huntsville/` or `examples/snowies/` | That folder |
+| To add a test map to this repository | The notes at the top of `tools/add_example.py` | `examples/` |
 | To find a fixed Millcreek value | `docs/wiki/22-swap-list.md` | As listed there |
 
 Read `docs/wiki/23-not-verified.md` before you promise that a step works.
@@ -42,6 +43,7 @@ Work in a fresh copy. Setup is on page 4. Run everything from the repository roo
 | 9 | `python -B tools/outdoors.py work` | It prints one line with a `joins` count |
 | 10 | Put `canopy.webp`, `slope.png`, `trees.bin` and `grove.bin` back in `offlineFiles` (page 15), then step 7 again | `First map passed`, with trail joins. It fails if you forgot one |
 | 10a | `python starter/weather.py "Place name"`, if they want weather | `The Weather tab is on` |
+| 10b | `python starter/snow.py`, in the West and Alaska | `Live snow depth is on the Weather tab` |
 | 11 | `python3 -m http.server 8765 --bind 127.0.0.1 --directory public` | The map draws at <http://127.0.0.1:8765/> with no console errors. Opening the file directly does not work |
 
 `new_area.py` edits exact text. If it stops, it changed nothing. Start from a fresh copy rather than loosening its checks.
@@ -53,7 +55,7 @@ If you rerun step 6, rerun step 9 too. Joins refer to trail points by position i
 ## Facts that are easy to get wrong
 
 - Positions are meters from the northwest corner. `x` goes east and `y` goes **south**: `x = easting - WEST`, `y = TOP - northing`.
-- In `forest.js` and `app.js`, Three.js positions are `x - 10000`, `5000 - y` and `(height - middle) * 1.45`. The middle is 2050 for Mill Creek and 2117 for Huntsville.
+- In `forest.js` and `app.js`, Three.js positions are `x - 10000`, `5000 - y` and `(height - middle) * 1.45`. The middle is 2050 for Mill Creek, 2117 for Huntsville and 2126 for the Big Snowies.
 - The window size is fixed at 20 x 10 km. It is built into the mesh, the tree files, the camera and the tests.
 - Terrain heights are whole meters. Trail profile heights are whole **feet**.
 - Scripts load in the order listed in `index.html` and share global names. They are not modules, except `three-global.js`.
@@ -71,7 +73,7 @@ If you rerun step 6, rerun step 9 too. Joins refer to trail points by position i
 - Never add a trail connection because a route needs one. Add it only when the person confirms it exists and is open to the public.
 - Never commit `.lidar/`, `work/`, passwords, tokens or personal information.
 - Never use Millcreek's name or logo on another map.
-- Never publish, push or deploy without the person's approval. In this repository, a change to `examples/huntsville/` that reaches `main` goes live.
+- Never publish, push or deploy without the person's approval. In this repository, a change to `examples/` that reaches `main` goes live.
 
 ## Ask the person
 
@@ -91,7 +93,7 @@ node tests/check.mjs                      # for changes to this repository's own
 node starter/check_first_map.mjs          # for a new map in public/
 ```
 
-For the sandbox, `check_first_map.mjs` reads a folder named `public`. Run it from a temporary folder that holds a copy of `examples/huntsville/` under that name.
+For a test map, name its folder: `node starter/check_first_map.mjs examples/snowies`.
 
 If you changed `leafYear`, `evergreen` or `snowYear` in `public/forest.js`, run `node docs/wiki/figures.mjs` to redraw the diagrams.
 

@@ -27,6 +27,8 @@ async function answer(e){
  catch{if(page)settled.add(e.resultingClientId);return saved}
  finally{clearTimeout(timer)}
 }
+// Other test maps sit in folders below this one and save their own copies.
+const mine=url=>url.startsWith(self.registration.scope)&&!url.slice(self.registration.scope.length).split(/[?#]/)[0].includes('/')
 self.addEventListener('fetch',e=>{
- if(e.request.method==='GET'&&new URL(e.request.url).origin===self.location.origin&&!e.request.headers.has('x-save-copy'))e.respondWith(answer(e))
+ if(e.request.method==='GET'&&mine(e.request.url)&&!e.request.headers.has('x-save-copy'))e.respondWith(answer(e))
 })

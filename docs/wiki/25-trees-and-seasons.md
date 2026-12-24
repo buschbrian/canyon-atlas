@@ -151,4 +151,4 @@ Palms, saguaros and mangroves have no shape of their own yet. They would need on
 
 - A drawn tree is not a surveyed tree. Close crowns merge, and species is a guess from a 30 m map.
 - Colors and dates are typical. They don't follow this year's weather.
-- **Not verified:** nobody has checked the Wasatch dates against conditions near Huntsville. That sandbox was made before `seasons.py`.
+- **Not verified:** nobody has checked the Wasatch dates against conditions near Huntsville. That sandbox was made before `seasons.py`. The [Big Snowies map](https://buschbrian.github.io/canyon-atlas/snowies/) has its own dates.

@@ -21,9 +21,18 @@ The trees change with the date, and the scripts look up which trees grow in your
 | `docs/wiki/` | A visual guide and 27 numbered pages |
 | `starter/` | Scripts that point a copy at your area, in any state |
 | `public/` | The Mill Creek Canyon map, as a working example |
-| `examples/huntsville/` | A second map, of Ogden Canyon and Huntsville, made with the guide |
+| `examples/` | [Test maps](#test-maps) of other places, made with the guide |
 | `tools/`, `tests/` | The scripts that build and check the map data |
 | `docs/lidar-build-notes.md` | Detailed notes on Millcreek's LiDAR builds |
+
+## Test maps
+
+Open one and play with it. They are not official, and nobody has checked their trails. Do not plan a trip with them.
+
+| Map | What it shows |
+|---|---|
+| [Ogden Canyon and Huntsville, Utah](https://buschbrian.github.io/canyon-atlas/) | The first copy. It uses the Mill Creek leaf and snow dates. [Notes](examples/huntsville/README.md) |
+| [Big Snowy Mountains, Montana](https://buschbrian.github.io/canyon-atlas/snowies/) | Local leaf and snow dates, fall brush and live snow depth. [Notes](examples/snowies/README.md) |
 
 ## See the example
 
@@ -42,7 +51,7 @@ Open <http://127.0.0.1:8765/>.
 
 - The avalanche danger rating is off. avalanche.org asks for permission before its data feed is used.
 - The road LiDAR files are not included, so the full ride along the road does not load. Five sample scenes are included.
-- Release and storage addresses are examples. Millcreek's deploy steps stay off until you set your own. Only the Huntsville map is published from here.
+- Release and storage addresses are examples. Millcreek's deploy steps stay off until you set your own. Only the test maps are published from here.
 - The example page still links to the City's public map and privacy page. The starter script removes both.
 
 ## License

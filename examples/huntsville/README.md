@@ -24,6 +24,6 @@ From the root of this repository:
 python3 -m http.server 8766 --bind 127.0.0.1 --directory examples/huntsville
 ```
 
-Open <http://127.0.0.1:8766/>. When a change to this folder reaches `main`, GitHub publishes it at the address above.
+Open <http://127.0.0.1:8766/>. When a change to this folder reaches `main`, GitHub publishes it at the address above. The other [test maps](../../README.md#test-maps) sit in folders below that address, so `sw.js` here leaves them alone.
 
 Data credits are on the [sources page](https://buschbrian.github.io/canyon-atlas/Sources.html) and in the [notice](../../NOTICE.md).

@@ -2,7 +2,7 @@
 
 What is inside each data file, exactly. Use this page to read the trees or terrain in another program, to write your own build script, or to give an AI agent what it needs. [Page 25](25-trees-and-seasons.md) explains the same files in plain words.
 
-All of these sit in `public/`, or in `examples/huntsville/` for the second map.
+All of these sit in `public/`, or in a folder under `examples/` for a test map.
 
 | File | Holds | Made by |
 |---|---|---|
@@ -28,6 +28,7 @@ northing = TOP - y         y from 0 to 10000
 |---|---|---|---|
 | Mill Creek Canyon | 431000 | 4510000 | 26912 |
 | Huntsville | 420000 | 4570000 | 26912 |
+| Big Snowy Mountains | 610000 | 5188000 | 26912 |
 
 ## Trees
 
@@ -71,7 +72,7 @@ It needs NumPy only:
 import gzip, sys
 import numpy as np
 
-folder = sys.argv[1]                       # public or examples/huntsville
+folder = sys.argv[1]                       # public or examples/snowies   
 near = gzip.open(folder+"/trees.bin").read()
 far = gzip.open(folder+"/grove.bin").read()
 count, measured, cols, rows, base = np.frombuffer(near, "<u4", 5)
