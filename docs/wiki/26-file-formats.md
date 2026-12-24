@@ -29,6 +29,7 @@ northing = TOP - y         y from 0 to 10000
 | Mill Creek Canyon | 431000 | 4510000 | 26912 |
 | Huntsville | 420000 | 4570000 | 26912 |
 | Big Snowy Mountains | 610000 | 5188000 | 26912 |
+| Ocala National Forest | 421000 | 3236000 | 26917 |
 
 ## Trees
 
@@ -112,7 +113,7 @@ The first part of any chunk is a fair sample that leans toward taller trees. To 
 
 `data.js` sets `D` and `raw`, plus a few names for historic maps. `D` holds the features below. `raw` is the terrain, already decoded from base64 into a text string with one character for each byte.
 
-- 801 × 401 heights as little-endian uint16. **There are two kinds.** Mill Creek, Huntsville and the Big Snowies store whole meters. Maps made with the current scripts store tenths of a meter above −100 m: `height = value / 10 - 100`
+- 801 × 401 heights as little-endian uint16. **There are two kinds.** Mill Creek, Huntsville and the Big Snowies store whole meters. Ocala and any map made with the current scripts store tenths of a meter above −100 m: `height = value / 10 - 100`
 - Row by row from the northwest corner, 25 m apart. The first is at `x = 0, y = 0` and the last at `x = 20000, y = 10000`
 
 The map draws two triangles in each 25 m cell. `elev(x, y)` in `app.js` reads a height the same way, so use it to place anything on the ground.

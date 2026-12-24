@@ -26,7 +26,7 @@
 
 **Southeast and Ozarks.** Mostly oak and hickory, which turn late and brown. Snow is rare or absent, and the script leaves it out by itself. If your area is steep, take the avalanche text out yourself ([page 8](08-route-planner.md)).
 
-**Florida and the Gulf Coast.** Nearly flat, so heights are stretched up to 8 times. Lakes and springs matter more than peaks, and they get labels. Most trees are pine and live oak, which stay green. NASA's leaf record doesn't work here, so you have to give the script a fall date ([page 7](07-forest.md#seasons-optional)). Palms are drawn as other trees.
+**Florida and the Gulf Coast.** [Try the Ocala map](https://buschbrian.github.io/canyon-atlas/ocala/) in Florida. The ground is nearly flat, so heights are stretched up to 8 times. Lakes and springs matter more than peaks, and they get labels. Most trees are pine and live oak, which stay green. NASA's leaf record doesn't work here, so you have to give the script a fall date ([page 7](07-forest.md#seasons-optional)). Palms are drawn as other trees.
 
 **Northern Rockies and Northwest.** [Try the Big Snowies map](https://buschbrian.github.io/canyon-atlas/snowies/) in Montana. Larch turns gold among the evergreens in October. LANDFIRE doesn't say how much larch a stand holds, so the script assumes 15 percent in mixed conifer forest in the eastern Cascades and northern Rockies. Ask a forester, and correct it in `work/tree_groups.csv`.
 

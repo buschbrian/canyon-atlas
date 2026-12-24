@@ -70,6 +70,6 @@ Point it at [`AGENTS.md`](../../AGENTS.md) in the top folder. It lists the steps
 
 ## How we checked the steps
 
-We tested the starter path (steps 2 to 8, using LANDFIRE trees) by building maps near Colorado Springs and of Ogden Canyon and Huntsville, Utah. Weather, one sample access rule, the flyover and the offline copy also worked there. We then rewrote the scripts for other parts of the country and built six more test maps with them, from New Hampshire to Hawaii. [Page 27](27-other-states.md) lists them.
+We tested the starter path (steps 2 to 8, using LANDFIRE trees) by building maps near Colorado Springs and of Ogden Canyon and Huntsville, Utah. Weather, one sample access rule, the flyover and the offline copy also worked there. We then rewrote the scripts for other parts of the country and built more test maps with them, from New Hampshire to Hawaii. [Page 27](27-other-states.md) lists them.
 
 We did not rebuild the LiDAR ride for a second place. Steps 9 and 10 describe what the Millcreek tools do and what you would have to change.
