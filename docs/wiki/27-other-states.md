@@ -25,7 +25,7 @@
 
 **Southeast and Ozarks.** Mostly oak and hickory, which turn late and brown. Snow is rare or absent, and the script leaves it out by itself. If you have no avalanche terrain, take the avalanche text out too ([page 8](08-route-planner.md)).
 
-**Northern Rockies and Northwest.** Larch turns gold among the evergreens in October. LANDFIRE doesn't say how much larch a stand holds, so the script assumes 15 percent in mixed forest east of the Cascades and in the northern Rockies. Ask a forester, and correct it in `work/tree_groups.csv`.
+**Northern Rockies and Northwest.** Larch turns gold among the evergreens in October. LANDFIRE doesn't say how much larch a stand holds, so the script assumes 15 percent in mixed conifer forest in the eastern Cascades and northern Rockies. Ask a forester, and correct it in `work/tree_groups.csv`.
 
 **California and the Southwest.** Live oak stays green. Climbers' paths are often mapped with names. The script leaves out paths called "approach", "descent" or "scramble", which can be dangerous to follow, but look for others.
 

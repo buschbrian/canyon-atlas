@@ -80,7 +80,7 @@ def evergreen(name):
     if has("spruce|balsam|red fir|silver fir|mountain hemlock|subalpine", name) and not has("lodgepole|pine-black spruce|douglas-fir", name):
         # Western larch grows from the northern Rockies to the east side of the Cascades.
         return {"spruce":1}
-    if has("northern rocky mountain.*(mixed conifer|subalpine)", name) and BBOX[0] < -113 and BBOX[1] > 44.3:
+    if has("(northern rocky mountain|east cascades).*(mixed.conifer|subalpine)", name) and BBOX[0] < -113 and BBOX[1] > 44.3:
         return {"conifer":.85, LARCH:.15}
     return {"conifer":1}
 
@@ -123,24 +123,26 @@ def suggest(share, names):
             rows.append((code, percent, names[code]["EVT_NAME"].strip(), mix(names[code])))
             for g, s in rows[-1][3].items():
                 area[g] = area.get(g, 0)+s*percent
-    # Two looks share a slot with another group. The larger one in this window gets it.
-    slots = {LARCH:"small" if area.get(LARCH, 0) > area.get("small", 0) else "conifer"}
-    slots[LIVE] = min(("leafy", "oak"), key=lambda g: area.get(g, 0))
-    if area.get(LIVE, 0) <= area.get(slots[LIVE], 0):
-        slots[LIVE] = "conifer"
+    # Two looks borrow a column from another group. They get it only where they cover more ground than that group.
+    moved, looks = {LARCH:"conifer", LIVE:"conifer"}, {}
+    if area.get(LARCH, 0) > area.get("small", 0):
+        moved.update({LARCH:"small", "small":"conifer"})
+        looks["small"] = LARCH
+    fewer, more = sorted(("leafy", "oak"), key=lambda g: area.get(g, 0))
+    if area.get(LIVE, 0) > area.get(fewer, 0):
+        moved.update({LIVE:fewer, fewer:more})
+        looks[fewer] = LIVE
+    for look, column in [(LARCH, "small"), (LIVE, fewer)]:
+        if area.get(look) and look not in looks.values():
+            print(f"Note: {look} ({area[look]:.1f}% of the window) is drawn as conifer, because {column} covers more ground here ({area[column]:.1f}%).")
     table = []
     for code, percent, name, shares in rows:
         whole = dict.fromkeys(GROUPS, 0)
         for g, s in shares.items():
-            if g == "small" and slots[LARCH] == "small":
-                g = "conifer"
-            elif g == slots[LIVE] and area.get(LIVE):
-                g = "leafy" if g == "oak" else "oak"
-            whole[slots.get(g, g)] += round(100*s)
+            whole[moved.get(g, g)] += round(100*s)
         whole[max(whole, key=whole.get)] += 100-sum(whole.values())
         table.append({"code":code, "percent":f"{percent:.2f}", "name":name, **whole})
-    looks = [g for g in (LARCH, LIVE) if area.get(g) and slots[g] != "conifer"]
-    return table, {slots[g]:g for g in looks}
+    return table, looks
 
 
 def leaf_rows(group, dates):
@@ -190,6 +192,7 @@ def dress(looks, area):
 def load():
     """The LANDFIRE maps, the table of groups and the looks they need."""
     MAPS.mkdir(parents=True, exist_ok=True)
+    TABLE.parent.mkdir(exist_ok=True)
     for layer in ("EVT", "CC", "CH"):
         query = {"bbox":f"{WEST-100},{TOP-10100},{WEST+20100},{TOP+100}", "bboxSR":EPSG, "imageSR":EPSG, "size":"808,408", "format":"tiff",
                  "pixelType":"S16", "interpolation":"RSP_NearestNeighbor", "f":"image"}
@@ -211,7 +214,9 @@ def load():
             out.writerows(table)
     area = dict.fromkeys(GROUPS, 0)
     for r in table:
-        assert sum(float(r[g]) for g in GROUPS) == 100, f"The groups for {r['code']} must add up to 100"
+        for g in GROUPS:
+            r[g] = str(r[g] or "").strip() or 0   # A blank cell counts as 0.
+        assert abs(sum(float(r[g]) for g in GROUPS)-100) < .01, f"The groups for {r['code']} must add up to 100"
         for g in GROUPS:
             area[g] += float(r["percent"])*float(r[g])/100
     listed = {int(r["code"]) for r in table}

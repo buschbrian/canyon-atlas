@@ -42,7 +42,7 @@ The plan is a set of rules that read LANDFIRE's names, not a survey. **Someone w
 | `small` | Small round evergreens: juniper, pinyon |
 | `leafy` | Gold in fall: beech, cottonwood, tulip tree and the rest |
 
-Two kinds of tree borrow a column, and the script tells you when that happens. Larch and bald cypress, which turn gold and drop their needles, use `small`. Live oak and tropical trees, which are leafy and stay green, use `oak` or `leafy`, whichever your area needs less.
+Two kinds of tree borrow a column where they cover more ground than its usual trees. Larch and bald cypress, which turn gold and drop their needles, use `small`. Live oak and tropical trees, which are leafy and stay green, use `oak` or `leafy`, whichever your area has less of. The last lines the script prints say how each column is drawn. Where they cover less, they are drawn as conifers, and a note says so. A share you type in by hand gets the look that column already has.
 
 Then run `trees.py` again. It keeps your edits and updates the names and colors in `public/forest.js`.
 
@@ -68,7 +68,7 @@ It takes about a minute or two and needs no account. It reads:
 
 | For | It uses |
 |---|---|
-| Leaves | NASA's yearly record of when leaves come out, fade and fall, for 500 m squares since 2018 |
+| Leaves | NASA's yearly record of when leaves come out, fade and fall, for 500 m squares over about eight years |
 | Snow | Five to six years of Sentinel-2 satellite pictures. It finds the height where snow usually starts, on shaded and on sunny slopes, twice a month |
 | Dry grass | How green the open ground looks in the same pictures |
 

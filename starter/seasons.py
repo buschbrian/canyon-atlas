@@ -67,7 +67,9 @@ def read(item):
 def pictures():
     if SAVED.exists():
         saved = np.load(SAVED)
-        return saved["days"], saved["cells"]
+        if "window" in saved and saved["window"].tolist() == [WEST, TOP, EPSG]:
+            return saved["days"], saved["cells"]
+        print("The saved pictures show another area, so this gets new ones")
     with ThreadPoolExecutor(6) as pool:
         items = [i for found in pool.map(search, YEARS) for i in found]
     # Squares overlap. One that holds the whole window is enough.
@@ -80,7 +82,7 @@ def pictures():
     keep = [n for n, c in enumerate(cells) if c is not None and (c[4] > 0).mean() > .02]
     days = np.array([date.fromisoformat(items[n]["properties"]["datetime"][:10]).timetuple().tm_yday for n in keep])
     cells = np.stack([cells[n] for n in keep])
-    np.savez_compressed(SAVED, days=days, cells=cells)
+    np.savez_compressed(SAVED, days=days, cells=cells, window=[WEST, TOP, EPSG])
     return days, cells
 
 
@@ -210,7 +212,9 @@ if __name__ == "__main__":
     facing = np.where(steep > .08, south/np.maximum(steep, 1e-6), 0)   # Falls to the north: 1. Falls to the south: -1.
     found = {}
 
-    record = leaf_record(leafy) if leafy.mean() > .01 else None
+    # Western larch is scattered among evergreens, so a 500 m cell says little about it.
+    clear_sign = leafy if trees.EAST or 5 in stays else leafy-share[5]
+    record = leaf_record(clear_sign) if clear_sign.mean() > .01 else None
     if record:
         dates, years, count = record
         found["leaves"] = dates.tolist()

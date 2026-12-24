@@ -70,7 +70,7 @@ For another source, export GeoJSON in longitude and latitude (EPSG 4326) as `wor
 - **IDs have no spaces.** Lines with the same ID become one trail.
 - **IDs do not start with `SNO` or `1900G`.** The Millcreek page treats those as ski routes and the Great Western Trail.
 
-**No trail data for your area?** Many state and national park trails are missing from the Forest Service layer. We checked 16 places in 16 states, and 7 had no Forest Service trails. Leave `work/trails.geojson` out, and the next step makes one from OpenStreetMap.
+**No trail data for your area?** Many state and national park trails are missing from the Forest Service layer. We checked 16 places in 16 states, and 7 had no Forest Service trails. If the download is empty, the next step makes the trails from OpenStreetMap instead.
 
 ## Road, paths and places from OpenStreetMap (required)
 
@@ -87,7 +87,7 @@ It downloads the window once and writes:
 | `work/roads.geojson` | The main road as one line, without side loops or the second half of a divided section |
 | `work/osm.geojson` | Every mapped path, to check your trail lines against |
 | `work/places_osm.csv` | Parking, trailheads and peaks to choose from |
-| `work/trails.geojson` | Trails made from the named paths. **Only if you did not have this file already** |
+| `work/trails.geojson` | Trails made from the named paths. **Only if you did not have this file already, or it was empty** |
 
 If the road name is wrong, it lists the names it found. If the road leaves your window and comes back, it keeps the longest piece and tells you what it left out.
 

@@ -15,7 +15,7 @@ import rasterio
 import shapely as sh
 from PIL import Image
 
-from area import ENTRANCE, EPSG, TOP, TRAIL_ID, TRAIL_NAME, WEST, to_grid
+from area import ENTRANCE, EPSG, GATE, TOP, TRAIL_ID, TRAIL_NAME, WEST, to_grid
 
 IN = Path("work")   # dem5.tif, trails.geojson, roads.geojson, places.csv, and lakes.geojson and streams.geojson if you have them
 FEET = 3.28084
@@ -114,6 +114,9 @@ with open(IN/"places.csv", newline="") as fp:
         assert 0 <= x <= 20000 and 0 <= y <= 10000, r["name"]+" is outside the window"
         row = [r["name"], r["kind"], x, y, round(float(height(x, y))), r["zone"] or "sites"]
         places.append(row+[r["note"], r["trails"]] if r["kind"] == "PARKING" else row)
+
+assert routes, "There are no trails inside the window. Check work/trails.geojson"
+assert any(p[0] == GATE for p in places), f"GATE is {GATE!r}, but places.csv has: {', '.join(p[0] for p in places)}"
 
 # Named water, if you downloaded it.
 lakes = [[sh.get_coordinates(ring).round().tolist() for ring in (p.exterior, *p.interiors)]

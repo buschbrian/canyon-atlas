@@ -208,7 +208,7 @@ def mixes(evt):
     wooded = types >= 0
     assert wooded.any(), "No wooded type in this window"
     types = spread(types, -1)
-    shares = np.array([[float(r[g]) for g in ["conifer", "spruce", "aspen", "maple", "oak", "small", "leafy"]] for r in rows])/100
+    shares = np.array([[float(r[g] or 0) for g in ["conifer", "spruce", "aspen", "maple", "oak", "small", "leafy"]] for r in rows])/100
     # Groups come in patches about 100 m wide, so a mixed forest looks mottled and not like static.
     rng = np.random.default_rng(2024)
     noise = rng.random((7, *evt.shape))

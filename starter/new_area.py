@@ -135,6 +135,7 @@ edit(TRIPS, "const trailStarts={'Top of Terraces':['1307',8499,4638]}", "const t
 edit(TRIPS, "const roadName='Mill Creek Canyon Road'", "const roadName="+quote(ROAD))
 edit(TRIPS, 'creator="Mill Creek Canyon atlas"', 'creator="'+html.escape(TITLE)+' atlas"')
 edit(TRIPS, "'Mill Creek route'", "'Route'")
+edit(TRIPS, "Coming up Mill Creek, this start is past the gate. If you are starting from another canyon, this does not apply.", "This start is past the gate if you come in from the entrance.")
 edit(FLIGHT, "'canopy.webp','slope.png','trees.bin','grove.bin',", "")   # Add these back once you have built them.
 edit(FLIGHT, "Weather, snow and alerts still need a connection.", "")
 edit(FLIGHT, ", about 17 MB.", ".")

@@ -87,7 +87,7 @@ def ways():
 
 
 def is_path(tags):
-    return tags["highway"] in PATHS and tags.get("access") not in ("private", "no") and tags.get("footway") not in ("sidewalk", "crossing")
+    return tags["highway"] in PATHS and tags.get("access") not in ("private", "no") and tags.get("foot") not in ("private", "no") and tags.get("footway") not in ("sidewalk", "crossing")
 
 
 def write(name, rows):
@@ -146,7 +146,9 @@ def road(found):
             if t["highway"] not in PATHS and (t.get("name") or t.get("ref")):
                 named[t.get("name") or t["ref"]] += g.intersection(WINDOW).length
         print("No road is called", repr(ROAD)+". Set ROAD in starter/area.py to a name or number from this list, longest first:")
-        return [print(f"  {m/MILE:5.1f} mi  {n}") for n, m in sorted(named.items(), key=lambda p: -p[1])[:15]]
+        for n, m in sorted(named.items(), key=lambda p: -p[1])[:15]:
+            print(f"  {m/MILE:5.1f} mi  {n}")
+        sys.exit(1)
     line, rest = single_line(lines)
     # A road that leaves the window and returns is cut in pieces. The route planner needs one.
     inside = sorted((p for p in sh.get_parts(line.intersection(WINDOW)) if p.geom_type == "LineString"), key=lambda p: -p.length)
@@ -226,6 +228,7 @@ def plain(name):
 
 def lines(found):
     if not AGENCY.exists():
+        assert json.loads((WORK/"trails.geojson").read_text()).get("features"), "work/trails.geojson is empty. Run: python starter/osm.py get"
         AGENCY.write_text((WORK/"trails.geojson").read_text())   # The agency's own lines stay here.
     groups, label = defaultdict(list), {}
     for f in json.loads(AGENCY.read_text())["features"]:
@@ -286,5 +289,9 @@ if __name__ == "__main__":
         write("osm.geojson", [(g, {"id":i}) for i, (t, g) in found.items() if is_path(t)])
         road(found)
         places()
-        if not (WORK/"trails.geojson").exists():
+        own = WORK/"trails.geojson"
+        if own.exists() and not json.loads(own.read_text()).get("features"):
+            print("work/trails.geojson is empty. The agency has no trails here, so this makes them from OpenStreetMap.")
+            own.unlink()
+        if not own.exists():
             trails(found)
