@@ -130,6 +130,7 @@ edit(APP, re.compile(r" '<section class=\"sensor\"><div class=\"caps\">Snow stat
 edit(TRIPS, re.compile(r"^const ideas=\{.*?\n\}$", re.S | re.M), "const ideas={hike:[],nordic:[]}")
 edit(TRIPS, re.compile(r",\n nordic:\['Groomed ski'.*?\n tour:.*?\]\}", re.S), "}")
 edit(TRIPS, "'<div class=\"caps section\">'+(Trip.style==='nordic'?'Along the ski road':'Places to start')+'</div>'+ideaRows()", "ideaRows()")
+edit(TRIPS, " return (winter?'<p class=\"notice\">Trail suggestions return in spring.", " if(!ideas.hike.length&&!ideas[key].length)return ''\n return (winter?'<p class=\"notice\">Trail suggestions return in spring.")
 edit(TRIPS, "'Winter Gate'", quote(GATE), 3)
 edit(TRIPS, "const trailStarts={'Top of Terraces':['1307',8499,4638]}", "const trailStarts={}")
 edit(TRIPS, "const roadName='Mill Creek Canyon Road'", "const roadName="+quote(ROAD))

@@ -150,6 +150,7 @@ function ideaRows(){
   const twice=t.back?2:1
   return '<button class="row idea" data-idea="'+id+'"><span class="grow"><b>'+t.title+'</b><small>From '+t.from+(t.gate?dayRules(date).spring?', in case cars still stop there':', on foot or skis past the closed gate':'')+'</small></span><span>'+(t.route.far*twice/1609.344).toFixed(1)+' mi · ↑ '+fmtFt(Math.round((t.route.up+(t.back?t.route.down:0))/10)*10)+'</span><i>›</i></button>'
  }).join('')
+ if(!ideas.hike.length&&!ideas[key].length)return ''
  return (winter?'<p class="notice">Trail suggestions return in spring. In winter many trails cross or sit below avalanche terrain, and slides can reach the road too. Read the forecast first.</p>'
   :hidden?'<p class="notice">Trips that climb above about '+fmtFt(Math.round(line/100)*100)+' are left out. Shaded snow usually lasts above there on this date, and spring slides are possible. Check recent reports.</p>'
   :key==='nordic'&&snowSeason()?'<p class="notice">Slides can reach the ski road, including near Thousand Springs. Read the forecast first.</p>':'')+html
