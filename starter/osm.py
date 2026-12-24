@@ -1,4 +1,4 @@
-"""Get trails, the main road, trailheads and peaks from OpenStreetMap. Works in every state.
+"""Get trails, the main road, trailheads and the names of peaks, lakes and springs from OpenStreetMap. Works in every state.
 
 Starter script from the atlas wiki, in docs/wiki/.
 get:    download the window and write work/osm.geojson, work/roads.geojson, work/places_osm.csv and work/names.csv.
@@ -53,8 +53,8 @@ def download():
         return print("Using", SAVED, "from an earlier download. Delete it for a fresh copy.")
     w, s, e, n = BBOX
     query = f"""[out:json][timeout:60][bbox:{s},{w},{n},{e}];
-(way[highway];relation[route~"^(hiking|foot|bicycle|mtb|horse)$"];node[natural=peak];node[highway=trailhead];way[amenity=parking];node[amenity=parking];);
-out tags geom;"""
+(way[highway];relation[route~"^(hiking|foot|bicycle|mtb|horse)$"];node[natural=peak];nwr[natural=spring][name];nwr[natural=water][name];node[highway=trailhead];way[amenity=parking];node[amenity=parking];);
+out geom;"""
     for server in SERVERS:
         try:
             found = fetch(server, urllib.parse.urlencode({"data":query}).encode(), 70)["elements"]
@@ -161,11 +161,31 @@ def road(found):
         print("  Left out pieces of", ", ".join(map(str, left)), "m that are not connected to it inside the window.")
 
 
+def spot(e):
+    """Size, name, kind and place of a lake or spring, inside the window."""
+    kind = "spring" if e["tags"]["natural"] == "spring" else "lake"
+    parts = [m["geometry"] for m in e.get("members", []) if m.get("role") != "inner" and m.get("geometry")] or [e.get("geometry") or [e]]
+    if "lat" not in parts[0][0]:   # A lake drawn in parts, from the backup server, which leaves out its shape.
+        return None
+    shapes = []
+    for part in parts:
+        line = sh.LineString(meters(part)) if len(part) > 1 else sh.Point(meters(part)[0])
+        shapes.append(sh.Polygon(line) if len(part) > 3 and line.is_closed else line)
+    shape = sh.intersection(sh.make_valid(sh.union_all(shapes)), WINDOW)
+    if shape.is_empty:
+        return None
+    at = shape.representative_point()
+    return round(shape.area), e["tags"]["name"], kind, round(at.x-WEST), round(TOP-at.y)
+
+
 def places():
-    """Parking, trailheads and peaks to choose from. A person decides what goes in places.csv."""
-    rows, tall = [], {}
+    """Parking, trailheads and peaks to choose from, and labels for the map. A person decides what goes in places.csv."""
+    rows, tall, water = [], {}, []
     for e in json.loads(SAVED.read_text())["elements"]:
         t = e.get("tags", {})
+        if t.get("natural") in ("spring", "water") and t.get("name"):
+            water.append(spot(e))
+            continue
         kind = "PARKING" if t.get("amenity") == "parking" else "TRAILHEAD" if t.get("highway") == "trailhead" else "peak" if t.get("natural") == "peak" else None
         if not kind or kind == "peak" and not t.get("name") or t.get("access") in ("private", "no"):
             continue
@@ -184,10 +204,13 @@ def places():
     print("Places to choose from:", ", ".join(f"{sum(r[1] == k for r in rows)} {k.lower()}" for k in ("PARKING", "TRAILHEAD", "peak")), "in work/places_osm.csv")
     if NAMED.exists():
         return
-    labels = []   # The highest peaks, a kilometer or more apart. A person can edit this list.
-    for r in sorted((r for r in rows if r[1] == "peak"), key=lambda r: -tall[r[0]]):
-        if len(labels) < 12 and all(np.hypot(r[7]-x, r[8]-y) > 1000 for *_, x, y in labels):
-            labels.append([r[0], "peak", r[7], r[8]])
+    labels = []   # The highest peaks, largest lakes and named springs, set apart from each other. A person can edit this list.
+    peaks = [(tall[r[0]], r[0], "peak", r[7], r[8]) for r in rows if r[1] == "peak"]
+    for kind, most, apart in ("peak", 12, 1000), ("lake", 8, 500), ("spring", 8, 300):
+        for _, name, _, x, y in sorted((r for r in peaks+water if r and r[2] == kind), key=lambda r: (-r[0], len(r[1]), r)):
+            same = [r for r in labels if r[1] == kind]
+            if len(same) < most and all(name != r[0] and np.hypot(x-r[2], y-r[3]) > apart for r in same):
+                labels.append([name, kind, x, y])
     with open(NAMED, "w", newline="") as fp:
         out = csv.writer(fp)
         out.writerow(["name", "kind", "x", "y"])
