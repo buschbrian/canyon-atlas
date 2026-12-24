@@ -74,7 +74,7 @@ For another source, export GeoJSON in longitude and latitude (EPSG 4326) as `wor
 
 ## Road, paths and places from OpenStreetMap (required)
 
-Set `ROAD` in `starter/area.py` to your main road's name, such as `Kancamagus Highway`, or its number, such as `NH 112`. Then run:
+Set `ROAD` in `starter/area.py` to your main road's name, such as `Kancamagus Highway`, or its number, such as `NH 112`. If OpenStreetMap calls it something visitors would not, put that in `ROAD_ON_MAP`. Crystal Lake Road in Montana is `NF 275` there. Then run:
 
 ```sh
 python starter/osm.py get

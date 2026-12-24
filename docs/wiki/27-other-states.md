@@ -4,7 +4,7 @@
 
 ![Test maps in New Hampshire, Arkansas, Washington, California, Alaska and Hawaii, each on its own best color date](images/six-states.jpg)
 
-*Six test maps made with the starter scripts and free national data. Every tree is estimated. Nobody has checked these trails, and the maps are not published. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).*
+*Six test maps made with the starter scripts and free national data. Every tree is estimated. Nobody has checked these trails, and these six maps are not published. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).*
 
 ## What changes, and what handles it
 
@@ -25,11 +25,11 @@
 
 **Southeast and Ozarks.** Mostly oak and hickory, which turn late and brown. Snow is rare or absent, and the script leaves it out by itself. If you have no avalanche terrain, take the avalanche text out too ([page 8](08-route-planner.md)).
 
-**Northern Rockies and Northwest.** Larch turns gold among the evergreens in October. LANDFIRE doesn't say how much larch a stand holds, so the script assumes 15 percent in mixed conifer forest in the eastern Cascades and northern Rockies. Ask a forester, and correct it in `work/tree_groups.csv`.
+**Northern Rockies and Northwest.** [Try the Big Snowies map](https://buschbrian.github.io/canyon-atlas/snowies/) in Montana. Larch turns gold among the evergreens in October. LANDFIRE doesn't say how much larch a stand holds, so the script assumes 15 percent in mixed conifer forest in the eastern Cascades and northern Rockies. Ask a forester, and correct it in `work/tree_groups.csv`.
 
 **California and the Southwest.** Live oak stays green. Climbers' paths are often mapped with names. The script leaves out paths called "approach", "descent" or "scramble", which can be dangerous to follow, but look for others.
 
-**Alaska.** Few one-meter tiles, so use the statewide 5 m elevation. Fall comes in mid-September. Forest cover is thin and shrubs cover much of the ground. The atlas does not draw shrubs.
+**Alaska.** Few one-meter tiles, so use the statewide 5 m elevation. Fall comes in mid-September. Forest cover is thin and shrubs cover much of the ground. They show as color, not as plants.
 
 **Hawaii.** Trees stay green and there is no snow. Many "trails" on OpenStreetMap are dirt roads, and the script leaves those out. Names keep their Hawaiian marks. In `ROAD` you can type them or leave them out. Keep the window away from ground below sea level.
 

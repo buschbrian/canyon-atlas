@@ -17,6 +17,7 @@ Run each script from the root of the repository, in this order:
 | 7 | `python -B starter/trees.py` | Decides how each kind of forest looks. Run it again after you edit its table | [7](07-forest.md) |
 | 8 | `python -B starter/seasons.py` | Finds leaf, snow and dry grass dates from satellites, and turns seasons on | 7 |
 | 9 | `python starter/weather.py "Place"` | Turns on National Weather Service forecasts | [11](11-live-feeds.md) |
+| 10 | `python starter/snow.py` | Shows live snow depth. Western states and Alaska only | 11 |
 
 Between 7 and 8, run `python -B tools/forest.py pack`. After 5 and 7, `python -B tools/outdoors.py work` builds the route planner on [page 8](08-route-planner.md).
 

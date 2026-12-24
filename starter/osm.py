@@ -1,7 +1,7 @@
 """Get trails, the main road, trailheads and peaks from OpenStreetMap. Works in every state.
 
 Starter script from the atlas wiki, in docs/wiki/.
-get:    download the window and write work/osm.geojson, work/roads.geojson and work/places_osm.csv.
+get:    download the window and write work/osm.geojson, work/roads.geojson, work/places_osm.csv and work/names.csv.
         If there is no work/trails.geojson, it also makes one from the named paths.
 lines:  draw the trails in your agency's file on their OpenStreetMap lines, where the names match.
         Names and numbers stay with the agency. Unsure matches wait in work/osm_matches.csv for a person.
@@ -21,10 +21,10 @@ import urllib.request
 import numpy as np
 import shapely as sh
 
-from area import BBOX, ROAD, TOP, TRAIL_ID, TRAIL_NAME, WEST, to_degrees, to_grid
+from area import BBOX, ROAD, ROAD_ON_MAP, TOP, TRAIL_ID, TRAIL_NAME, WEST, to_degrees, to_grid
 
 WORK = Path("work")
-SAVED, MATCHES, AGENCY = WORK/"osm.json", WORK/"osm_matches.csv", WORK/"trails_agency.geojson"
+SAVED, MATCHES, AGENCY, NAMED = WORK/"osm.json", WORK/"osm_matches.csv", WORK/"trails_agency.geojson", WORK/"names.csv"
 SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 PATHS = ("path", "track", "footway", "bridleway", "cycleway", "steps")
 WINDOW = sh.box(WEST, TOP-10000, WEST+20000, TOP)
@@ -139,13 +139,13 @@ def fold(name):
 
 
 def road(found):
-    lines = [g for t, g in found.values() if t["highway"] not in PATHS and fold(ROAD) in (fold(t.get("name", "")), *(r.strip() for r in fold(t.get("ref", "")).split(";")))]
+    lines = [g for t, g in found.values() if t["highway"] not in PATHS and fold(ROAD_ON_MAP or ROAD) in (fold(t.get("name", "")), *(r.strip() for r in fold(t.get("ref", "")).split(";")))]
     if not lines:
         named = defaultdict(float)
         for t, g in found.values():
             if t["highway"] not in PATHS and (t.get("name") or t.get("ref")):
                 named[t.get("name") or t["ref"]] += g.intersection(WINDOW).length
-        print("No road is called", repr(ROAD)+". Set ROAD in starter/area.py to a name or number from this list, longest first:")
+        print("No road is called", repr(ROAD_ON_MAP or ROAD)+". Set ROAD, or ROAD_ON_MAP if visitors use another name, in starter/area.py. Choose from this list, longest first:")
         for n, m in sorted(named.items(), key=lambda p: -p[1])[:15]:
             print(f"  {m/MILE:5.1f} mi  {n}")
         sys.exit(1)
@@ -163,7 +163,7 @@ def road(found):
 
 def places():
     """Parking, trailheads and peaks to choose from. A person decides what goes in places.csv."""
-    rows = []
+    rows, tall = [], {}
     for e in json.loads(SAVED.read_text())["elements"]:
         t = e.get("tags", {})
         kind = "PARKING" if t.get("amenity") == "parking" else "TRAILHEAD" if t.get("highway") == "trailhead" else "peak" if t.get("natural") == "peak" else None
@@ -174,12 +174,24 @@ def places():
         x, y = to_grid.transform(lon, lat)
         if WINDOW.contains(sh.Point(x, y)):
             rows.append([t.get("name", ""), kind, round(lon, 6), round(lat, 6), "lower" if kind == "PARKING" else "", "", "", round(x-WEST), round(TOP-y)])
+            if kind == "peak":
+                tall[t["name"]] = float(re.sub(r"[^\d.].*", "", t.get("ele", "")) or 0)
     rows.sort(key=lambda r: (r[1], not r[0], r[0]))
     with open(WORK/"places_osm.csv", "w", newline="") as fp:
         out = csv.writer(fp)
         out.writerow("name kind lon lat zone note trails x y".split())
         out.writerows(rows)
     print("Places to choose from:", ", ".join(f"{sum(r[1] == k for r in rows)} {k.lower()}" for k in ("PARKING", "TRAILHEAD", "peak")), "in work/places_osm.csv")
+    if NAMED.exists():
+        return
+    labels = []   # The highest peaks, a kilometer or more apart. A person can edit this list.
+    for r in sorted((r for r in rows if r[1] == "peak"), key=lambda r: -tall[r[0]]):
+        if len(labels) < 12 and all(np.hypot(r[7]-x, r[8]-y) > 1000 for *_, x, y in labels):
+            labels.append([r[0], "peak", r[7], r[8]])
+    with open(NAMED, "w", newline="") as fp:
+        out = csv.writer(fp)
+        out.writerow(["name", "kind", "x", "y"])
+        out.writerows(labels)
 
 
 def titles(found):
@@ -226,6 +238,11 @@ def plain(name):
     return " ".join(sorted(w.rstrip("s") for w in words if w not in ("trail", "tr", "the", "path", "nrt", "mount", "mountain", "mt", "mtn")))
 
 
+def numbers(tags):
+    """Trail numbers on a path, from its ref or from a name such as "Cottonwood Trail #489"."""
+    return {n.strip().upper() for n in tags.get("ref", "").split(";")+re.findall(r"#\s?([\w-]+)", tags.get("name", "")) if n.strip()}
+
+
 def saved_trails():
     """The trail lines you collected. An empty list means the agency has none here."""
     try:
@@ -257,12 +274,12 @@ def lines(found):
                 old = g.intersection(WINDOW).length
                 if old < 30:
                     continue
-                same = [i for i in inside if i in names and plain(names[i]) == plain(label[k]) != "" and inside[i].distance(g) < 1000]
+                same = [i for i in inside if (k.upper() in numbers(found[i][0]) or i in names and plain(names[i]) == plain(label[k]) != "") and inside[i].distance(g) < 1000]
                 near = [i for i in inside if inside[i].intersection(g.buffer(60)).length > .6*inside[i].length and inside[i].length > 50]
                 pick = same or near
                 new = sum(inside[i].length for i in pick)
                 sure = bool(same) and .75 < new/old < 1.33
-                why = "same name" if sure else "same name, but the length differs" if same else "close by, no matching name" if near else "nothing nearby"
+                why = "same name or number" if sure else "same name or number, but the length differs" if same else "close by, no matching name" if near else "nothing nearby"
                 out.writerow(["yes" if sure else "", k, label[k], f"{old/MILE:.2f}", f"{new/MILE:.2f}", why,
                               "; ".join(sorted({names.get(i, "no name") for i in pick})), " ".join(map(str, pick))])
     rows, source, drawn = [], {}, {}

@@ -1,8 +1,8 @@
-name: Publish the Huntsville sandbox
+name: Publish the test maps
 on:
   push:
     branches: [main]
-    paths: ['examples/huntsville/**', '.github/workflows/publish-sandbox.yml']
+    paths: ['examples/**', '.github/workflows/publish-sandbox.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,8 +25,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Huntsville keeps the top address, which people already have. Every other map gets its folder's name.
+      - run: |
+          mv examples/huntsville site
+          mv examples/* site/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: examples/huntsville
+          path: site
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

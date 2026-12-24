@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Big Snowy Mountains, Montana • Test map</title><meta name="description" content="Trails, parking and terrain for Big Snowy Mountains on a 3D map.">
+<meta name="robots" content="noindex,nofollow"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="modulepreload" href="three.module.js"><link rel="modulepreload" href="three.core.js">
+<aside><header><svg id="etch" width="230" height="180" viewBox="0 0 230 180" aria-hidden="true"></svg><div class="caps">Test map, not an official source &nbsp; / &nbsp; Recreation atlas</div><h1>Big Snowy Mountains</h1><button id="mobile" aria-label="Expand or collapse map">↕</button></header>
+<nav aria-label="Atlas"><button data-nav="Plan">Plan</button><button data-nav="Trails">Trails</button><button data-nav="Places">Places</button><button data-nav="Weather">Weather</button><button data-nav="Land">Land</button></nav><div id="datebar"><button data-day="-1" aria-label="Previous date">‹</button><label><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5H21V21H3ZM3 10H21M8 3v4M16 3v4"/></svg><span id="dateLabel"></span><input aria-label="Visit date" id="when" type="date" min="2025-01-01" max="2036-12-31"></label><button data-day="1" aria-label="Next date">›</button><span id="parity" aria-live="polite"></span><button id="today">Today</button></div><div id="panel"></div>
+<div class="note"><b>Test map. Do not plan a trip with it.</b> Nobody has checked these trails.<br><span id="reviewed"></span> · Conditions can change<br><a href="https://www.fs.usda.gov/r01/helena-lewisclark/alerts" target="_blank" rel="noopener">Land manager ↗</a> &nbsp; <a href="https://github.com/buschbrian/canyon-atlas#test-maps" target="_blank" rel="noopener">More test maps ↗</a></div></aside>
+<main><div id="view" tabindex="0" role="application" aria-label="Terrain map. Use arrows to pan, plus and minus to zoom, Home to reset, Enter to read or pick the middle of the map."></div><div id="labels"></div><div id="wxPins"></div><i id="spotMark" hidden></i><i id="hereMark" hidden></i><div id="tracker" hidden></div><div id="mapActions"></div>
+<div class="top"><div id="edition"></div><div class="bar"><button id="flat">2D</button><button id="raised" class="on">3D</button></div><button id="reset"><span id="north">↑</span> &nbsp;Reset</button></div>
+<div class="box zoom"><button id="look" aria-label="Map look: trees, season, sun and slope angle" aria-expanded="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 21 8 12 13 3 8ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></button><button id="locateMe" aria-label="Show my location" aria-pressed="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5a7 7 0 1 0 .01 0M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="left" aria-label="Rotate left">↶</button><button id="right" aria-label="Rotate right">↷</button></div>
+<div id="lookBox" role="region" aria-label="Map look" hidden></div><div id="spot" role="status" hidden></div><div id="toast" role="status" hidden></div>
+<div id="flightBar" role="group" aria-label="Flyover controls" hidden><button id="flightPlay" aria-label="Play">▶</button><div><div class="line"><b id="flightName"></b><small id="flightWhere"></small></div><div id="flightProfile"><div><svg viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true"><polygon id="flightFill" fill="#bed6c5"/><polyline id="flightLine" fill="none" stroke="#205b47" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><i id="flightMarker" aria-hidden="true"></i></div>
+<input type="range" id="flightAt" min="0" value="0" aria-label="Position along the elevation profile"></div></div><button id="flightSpeed" aria-label="Change speed">1×</button><button id="flightExit">Exit</button></div>
+<div id="hint"></div><div class="bottom"><div class="box" id="legend"></div><div class="scale"><span id="miles"></span><i id="ruler"></i></div></div><div id="attribution"></div><div id="status">Loading terrain…</div></main>
+<dialog id="detail" aria-labelledby="detailTitle">
+ <div class="detailHead">
+  <div><div class="caps">Big Snowy Mountains &nbsp; / &nbsp; LiDAR</div><h2 id="detailTitle">Terrain close-ups</h2></div>
+  <button id="detailClose">Back to map &nbsp; ×</button>
+ </div>
+ <div id="stops" role="group" aria-label="Choose a canyon location"></div>
+ <div id="rideBar" hidden>
+  <button id="ride" disabled>▶ Ride up</button>
+  <select id="jump" aria-label="Jump to a landmark"><option value="">Jump to…</option></select>
+  <button id="nextRoof" title="Jump to the next modeled building">Next roof →</button>
+ </div>
+ <div id="roadStrip" hidden>
+  <label for="distance"><b id="mile"></b><small>From Wasatch Blvd</small></label>
+  <button data-move="-80" aria-label="80 meters down canyon">−</button>
+  <div id="mileTrack"><svg id="roadProfile" aria-hidden="true" viewBox="0 0 700 34" preserveAspectRatio="none"></svg><input type="range" min="0" step="1" value="0" id="distance" aria-label="Drag to explore anywhere along Mill Creek Canyon Road"></div>
+  <button data-move="80" aria-label="80 meters up canyon">+</button>
+ </div>
+ <div id="diorama">
+  <div id="sceneMsg" role="status"></div>
+  <div id="sceneInfo"><b id="siteName"></b><small id="siteInfo"></small><button id="locateSite" class="textbtn">Show on map →</button></div>
+  <div id="compass" aria-hidden="true">N<span>↑</span></div>
+  <div id="sceneBar">
+   <button data-view="out" aria-label="Zoom out of close-up">−</button>
+   <button data-view="in" aria-label="Zoom into close-up">+</button>
+   <button data-view="rotate" aria-label="Rotate close-up">↻</button>
+   <button data-view="overhead">Top view</button>
+   <button data-view="home">Reset</button>
+  </div>
+ </div>
+ <div class="detailFoot">
+  <div id="sceneLayers">
+   <label><input type="checkbox" id="trees" checked>Tree points</label>
+   <label><input type="checkbox" id="wood">Stems &amp; branches</label>
+   <label><input type="checkbox" id="buildings" checked>LoD 2.2 roofs</label>
+   <label><input type="checkbox" id="lines" checked>Road &amp; streams</label>
+   <label><input type="checkbox" id="sceneTrails" checked>Trails</label>
+   <div class="treeActions"><button class="textbtn" id="inspectTree" data-view="inspect">Inspect tree →</button>
+   <button class="textbtn" id="allTrees" hidden>All trees</button></div>
+  </div>
+  <small id="detailNote"></small>
+  <small><span id="detailLimit">Tree structure is inferred. Other objects may appear. Roofs only at Wasatch.</span> <a href="Sources.html#closeups" target="_blank" rel="noopener">Methods ↗</a></small>
+ </div>
+</dialog>
+<script type="module" src="three-global.js"></script>
+<script defer src="data.js"></script>
+<script defer src="outdoors.js"></script>
+<script defer src="access.js"></script>
+<script defer src="route.js"></script>
+<script defer src="corridor.js"></script>
+<script defer src="forest.js"></script>
+<script defer src="conditions.js"></script>
+<script defer src="outings.js"></script>
+<script defer src="flight.js"></script>
+<script defer src="app.js"></script>
+<script defer src="detail.js"></script>
+</html>

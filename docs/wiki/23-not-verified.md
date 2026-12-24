@@ -20,8 +20,10 @@ What we did not test, or could not confirm. If you try one of these, add what yo
 | Building CFTree | We did not compile it again | 9 |
 | Outline download script | Written from the build notes and not run | [10](10-roofs.md) |
 | Roofs without city models | The change is described and not tested | 10 |
-| Snow, avalanche and Forest Service feeds elsewhere | We checked that the station list answers. We did not turn these on in the test area | [11](11-live-feeds.md) |
-| Hosts other than Azure | We did not publish the test atlas anywhere | [17](17-hosting-and-releases.md) |
+| Avalanche and Forest Service feeds elsewhere | We did not turn these on in a test area | [11](11-live-feeds.md) |
+| Live snow depth outside Montana | `snow.py` found stations in Washington and Alaska too. We looked at the finished page only in Montana | 11 |
+| Shrub colors | They come from LANDFIRE's names. Only the Big Snowies map has been drawn with them | [7](07-forest.md) |
+| Hosts other than Azure | The test maps run on GitHub Pages. We tried no others | [17](17-hosting-and-releases.md) |
 | Offline copy on a phone | On a laptop, the test atlas opened from its saved copy with the server stopped. We did not use a phone | [15](15-offline-use.md) |
 | Accessibility by a person | Only one automated check was run | [14](14-accessibility.md) |
 

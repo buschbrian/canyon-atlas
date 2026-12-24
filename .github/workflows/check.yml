@@ -15,3 +15,4 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: node tests/check.mjs
+      - run: for map in examples/*/; do node starter/check_first_map.mjs "$map"; done
