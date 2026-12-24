@@ -2,8 +2,9 @@
 // Shares the globals in app.js. Every entry point is safe to call before the files arrive.
 // The window comes from data.js, in meters. One cell is one pixel of the pictures. Heights and kinds of forest come every five cells.
 const WIDE=Area.width,HIGH=Area.height,CELL=Area.cell,STEP=CELL*5,COLS=WIDE/STEP,ROWS=HIGH/STEP,LINE=COLS+1,PX=WIDE/CELL,PY=HIGH/CELL
-// The drawing was tuned for 20 by 10 km with 5 m cells. FAR compares the whole view with that, and SPARSE the distance between trees.
-const FAR=Math.max((WIDE+.2*HIGH)/22000,(.92*HIGH+.2*WIDE)/13200),SPARSE=CELL/5,CHUNK=512*SPARSE,BULK=Math.max(1,SPARSE**.6)
+// The drawing was tuned for 20 by 10 km with 5 m cells. FAR compares the whole view with that, and SPARSE the size of a cell.
+// With large cells each tree stands for THIN trees and is drawn BULK times larger.
+const FAR=Math.max((WIDE+.2*HIGH)/22000,(.92*HIGH+.2*WIDE)/13200),SPARSE=CELL/5,CHUNK=512*SPARSE,THIN=Math.max(1,SPARSE**2/2),BULK=THIN**.3
 const fit=()=>Math.min(w/(WIDE+.2*HIGH),h/(tilt?.92*HIGH+.2*WIDE:1.22*HIGH))
 const lineWidth=()=>1.2/Math.pow(zoom,.54)/Math.pow(clamp(zoom,1,Math.max(1,FAR)),.46)
 const Forest={state:'idle',cols:Math.ceil(WIDE/CHUNK),rows:Math.ceil(HIGH/CHUNK),key:'',look:''}
@@ -332,8 +333,7 @@ function forestView(){
   const id=j*Forest.cols+i
   if(Forest.start[id+1]>Forest.start[id]){found.push(id);total+=Forest.start[id+1]-Forest.start[id]}
  }
- // Where trees stand farther apart than in a real wood, each one is drawn larger.
- const scale=Math.max(BULK,(small()?1.9:2.7)/(4.4*factor)),share=Math.min(1,1.35*Math.max(1,SPARSE**2)/scale**2,Forest.budget/Math.max(1,total))
+ const scale=Math.max(BULK,(small()?1.9:2.7)/(4.4*factor)),share=Math.min(1,1.35*THIN/scale**2,Forest.budget/Math.max(1,total))
  return {found,share:Math.max(share,.002),scale:Math.max(scale,Math.min(3,.8/Math.sqrt(share)))}
 }
 function renderMap(){

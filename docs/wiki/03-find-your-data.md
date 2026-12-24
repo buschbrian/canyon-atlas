@@ -2,6 +2,31 @@
 
 **Required.** Confirm that the data exists before you download anything large. Elevation decides whether the project can go ahead.
 
+## Get it all at once (advised)
+
+After you draw your area on [page 2](02-choose-your-area.md), run:
+
+```sh
+python starter/gather.py
+```
+
+It downloads what the map needs for the whole area, in about a minute. If a service is busy, run it again. It keeps what it already has.
+
+| File in `work/` | What it holds | From |
+|---|---|---|
+| `dem5.tif` | Elevation. The seamless 10 m map of the country, with one-meter surveys on top where the map is detailed enough to use them | USGS |
+| `trails.geojson` | Forest Service trails, if there are any | Forest Service |
+| `lakes.geojson`, `streams.geojson` | Named water | USGS |
+| `osm.json` | Roads, paths, parking, springs, peaks, towns and military areas | OpenStreetMap |
+| `lands.geojson`, `counties.geojson` | Who manages the land, and the counties | USGS PAD-US, Census Bureau |
+| **`area.md`** | **A plain summary of what is inside your area** | The files above |
+
+**Read `work/area.md` next.** It lists the land managers, main roads, trails, lakes, springs, trailheads and nearby towns, with sizes and lengths, and it warns about military areas. Use it to choose a title, a main road and places. If an AI agent helps you, have it read this file first, so it knows the whole place and doesn't guess.
+
+Then go to [Road, paths and places](#road-paths-and-places-from-openstreetmap-required). The rest of this page shows how to get each layer by hand, or from a better local source.
+
+## By hand
+
 Set your bounding box once. The commands below use it. It comes from the settings you made on [page 2](02-choose-your-area.md).
 
 ```sh
@@ -87,7 +112,8 @@ It downloads the window once and writes:
 | `work/roads.geojson` | The main road as one line, without side loops or the second half of a divided section |
 | `work/osm.geojson` | Every mapped path, to check your trail lines against |
 | `work/places_osm.csv` | Parking, trailheads and peaks to choose from |
-| `work/names.csv` | Names to print on the map: up to 12 peaks, 8 lakes and 8 springs. [Page 8](08-route-planner.md#names-on-the-map-optional) says how to edit it |
+| `work/others.geojson` | Other main roads, drawn thinner so people can see where they are |
+| `work/names.csv` | Names to print on the map: up to 12 peaks, 8 lakes, 8 springs and 8 towns. [Page 8](08-route-planner.md#names-on-the-map-optional) says how to edit it |
 | `work/trails.geojson` | Trails made from the named paths. **Only if you did not have this file already, or it was empty** |
 
 If the road name is wrong, it lists the names it found. If the road leaves your window and comes back, it keeps the longest piece and tells you what it left out.

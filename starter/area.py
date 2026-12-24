@@ -34,15 +34,14 @@ WIDTH, HEIGHT, CELL = 20000, 10000, 5   # Size of the window and of one picture 
 OUTLINE = None                        # The drawn area on the map grid
 
 
-def window(path):
-    """The zone, corner, size and detail that hold a whole drawn area, with a margin around it."""
-    found = json.loads(path.read_text())
+def window(found):
+    """The zone, corner, size and detail that hold a whole drawn area, with a margin around it. It reads GeoJSON."""
     shapes = [sh.force_2d(sh.geometry.shape(f.get("geometry") or f)) for f in found.get("features", [found])]
     area = sh.union_all([p for g in shapes for p in sh.get_parts(sh.make_valid(g)) if "Polygon" in p.geom_type])
     if area.is_empty:
-        sys.exit(f"{path} has no polygon in it")
+        sys.exit("The drawn area has no polygon in it")
     if not (-180 <= area.bounds[0] and area.bounds[2] <= -60 and 15 <= area.bounds[1] and area.bounds[3] <= 72):
-        sys.exit(f"{path} must be in longitude and latitude, inside the United States")
+        sys.exit("The drawn area must be in longitude and latitude, inside the United States")
     zone = 26900+int((area.centroid.x+180)//6)+1
     grid = Transformer.from_crs(4326, zone, always_xy=True)
     area = sh.transform(area, lambda a: [*zip(*grid.transform(*a.T))])
@@ -58,8 +57,17 @@ def window(path):
     sys.exit("This area is too large for one map. The limit is about 90 by 90 km. Draw a smaller one, or make two maps")
 
 
+def detail(cell):
+    """What a map with this cell size can show."""
+    if cell <= 5:
+        return "Fine enough for single bends in a trail and for slope angle"
+    if cell == 10:
+        return "Fine enough for trails, forest and slope angle. Small cliffs blur"
+    return "Good for a whole forest at a glance. Too coarse for slope angle, and each drawn tree stands for many"
+
+
 if DRAWN.exists():
-    EPSG, WEST, TOP, WIDTH, HEIGHT, CELL, OUTLINE = window(DRAWN)
+    EPSG, WEST, TOP, WIDTH, HEIGHT, CELL, OUTLINE = window(json.loads(DRAWN.read_text()))
 
 assert 26901 <= EPSG <= 26923, "EPSG must be a NAD83 UTM zone, 26901 to 26923"
 assert ENTRANCE in ("west", "east", "north", "south"), "ENTRANCE must be west, east, north or south"
@@ -72,7 +80,7 @@ REGION = "AK" if BBOX[1] > 50 else "HI" if BBOX[2] < -140 else "PRVI" if BBOX[3]
 
 def stretch(low, high):
     """Small rises would not show at Millcreek's 1.45, so flat country gets more, and so does a wider view."""
-    wider = max(1, max(WIDTH/20000, HEIGHT/10000)**.5)
+    wider = max(1, WIDTH/20000, HEIGHT/10000)**(1/3)
     return STRETCH or round(min(8*wider, max(1.45, 400*wider/max(high-low, 1))), 2)
 
 

@@ -348,7 +348,7 @@ function placeButtons(){
   }
  }
  if(era==='relief'&&!entrance)for(let [name,kind,u,v] of [...O.places,['Millcreek','city',1360,5560]]){
-  if(zoom<{peak:.7,city:.7,lake:1.6,pass:2.2,basin:2.2,spring:4}[kind]*(kind==='peak'?1:Math.max(1,FAR)))continue
+  if(zoom<{peak:.7,city:.7,lake:1.6,pass:2.2,basin:2.2,spring:4}[kind])continue
   let [x,y]=project(u,v);if(room(x,y-12,name))html+='<div class="place '+kind+'" style="left:'+x+'px;top:'+y+'px">'+name+({peak:'<br>▲',pass:'<br>⌒',spring:'<br>•'}[kind]||'')+'</div>'
  }
  if(lidarPoint&&tab==='Plan'&&!entrance){
@@ -688,6 +688,8 @@ function paint(){
  ctx.globalAlpha=1;ctx.drawImage(img.relief,0,0,PX,PY)
  if(era!=='relief' && img[era]){ctx.globalAlpha=opacity;ctx.drawImage(img[era],0,0,PX,PY);ctx.globalAlpha=1}
  paintForest();paintSteep();paintSun()
+ // Someone drew an area for this map, so the ground outside it is paler.
+ if(D.area)path([[[0,0],[WIDE,0],[WIDE,HIGH],[0,HIGH],[0,0]],...D.area.flat()],'transparent',1,[],'#efe9d9b8')
  ctx.lineJoin='round';ctx.lineCap='round'
  let m=lineWidth(),items=[]
  const legend=(color,str)=>{const item='<span><i style="background:'+color+'"></i>'+str+'</span>';if(!items.includes(item))items.push(item)}
@@ -716,10 +718,12 @@ function paint(){
  if(texture)texture.needsUpdate=true;redraw()
 }
 function paintLines(m,legend){
+ if(D.area)path(D.area.flat(),'#173c32',4*m,[18*m,9*m])
  if(era==='relief'||tab==='Land'){
  if(visible.streams){path(D.streams,'#3b86a0',3*m);for(let l of D.lakes)path(l,'#286888',2,[],'#70b4c7')}
  if(visible.roads){
-   path(D.wasatch,'#5e5647',16*m);path(D.wasatch,'#fff9df',10*m)
+   const k=D.area?.45:1   // Around a drawn area these are only for finding your way.
+   path(D.wasatch,'#5e5647',16*m*k);path(D.wasatch,'#fff9df',10*m*k)
    path(D.roads,'#655531',17*m);path(D.roads,'#ffe493',11*m)
    if(entrance){
     legend('#d19a28','3800 S to canyon')

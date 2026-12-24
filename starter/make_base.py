@@ -132,9 +132,10 @@ lakes = [[sh.get_coordinates(ring).round().tolist() for ring in (p.exterior, *p.
          for group in read("lakes.geojson", lambda p: 0).values() for g in group
          for p in sh.get_parts(sh.intersection(sh.simplify(sh.make_valid(g), 2), window)) if p.geom_type == "Polygon" and p.area > 500]
 streams = [sh.get_coordinates(sh.simplify(p, 2)).round().tolist() for p in lines([g for group in read("streams.geojson", lambda p: 0).values() for g in group])[0]]
+others = [sh.get_coordinates(sh.simplify(p, CELL)).round().tolist() for p in lines([g for group in read("others.geojson", lambda p: 0).values() for g in group])[0]]   # Other main roads.
 
 D = {"cities":[], "forest":[], "wilderness":[], "watershed":[], "lakes":lakes, "streams":streams, "roads":roads, "places":places, "routes":routes,
-     "history":[], "bstCodes":[], "accessCodes":[], "upper":[], "osmLines":[], "osmWays":0, "wasatch":[],
+     "history":[], "bstCodes":[], "accessCodes":[], "upper":[], "osmLines":[], "osmWays":0, "wasatch":others,
      "junction":start, "canyonStart":start, "roadLabels":[start, start, start], "booth":start, "boothMiles":0}
 
 if area:

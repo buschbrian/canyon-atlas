@@ -14,10 +14,11 @@
 | **When leaves turn and snow falls** | `starter/seasons.py`, page 7 |
 | **Who publishes trails.** 7 of the 16 places we checked have no Forest Service trails | `starter/osm.py`, [page 3](03-find-your-data.md) |
 | **Which end of the road is the entrance** | `ENTRANCE` in `starter/area.py`, [page 2](02-choose-your-area.md) |
-| **Map zone, time zone and sun** | `EPSG` and `TIMEZONE` in `starter/area.py` |
+| **Map zone and position** | The outline from `starter/draw.py`, page 2 |
+| **Time zone and sun** | `TIMEZONE` in `starter/area.py` |
 | **Forecast office** | `starter/weather.py`, [page 11](11-live-feeds.md) |
 | **Flat ground.** Small rises don't show, and slope angle means little | `starter/new_area.py` stretches heights and takes the slope layer out, [page 5](05-terrain.md) |
-| **Elevation** | One-meter tiles in most places. Alaska uses 5 m, [page 3](03-find-your-data.md) |
+| **Elevation** | `starter/gather.py`. One-meter surveys where they exist, over the 10 m map of the whole country, [page 3](03-find-your-data.md) |
 | **The word "canyon"** | `new_area.py` takes it out of the page |
 
 ## By region
@@ -71,8 +72,7 @@ For the last six we took elevation from the USGS 3D Elevation Program's combined
 
 - **Which trails are open.** No script can tell you.
 - **Whether the forest looks right.** The mixes come from the names of forest types.
-- **Long canyons that run north to south.** The window is 20 km wide and 10 km tall. It can't be turned.
-- **Places on the line between two map zones.** Pick one zone and keep the whole window in it.
+- **Places on the line between two map zones.** The script picks the zone at the middle of your area. We have not tried an area that crosses a line.
 - **Desert plants, palms and mangroves.** They have no shape of their own.
 - **Lowland snow.** The snow edge is a height. Where snow depends more on lakes or storms than on height, it can only be rough.
 

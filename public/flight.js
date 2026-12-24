@@ -79,7 +79,7 @@ Flight.plant=()=>{
  for(let j=0;j<Forest.rows;j++)for(let i=0;i<Forest.cols;i++){
   const dx=(i+.5)*CHUNK-x,dy=(j+.5)*CHUNK-y,d=Math.hypot(dx,dy)-360*(more-1),along=dx*s+dy*c
   if(along<-edge||d>5200||Math.abs(dx*c-dy*s)>edge+Math.max(0,along)*1.25)continue
-  share.set(j*Forest.cols+i,Math.min(1,(d<900?1:d<1500?.6:d<2400?.28:d<3600?.12:.05)*more**2)*limit)
+  share.set(j*Forest.cols+i,Math.min(1,(d<900?1:d<1500?.6:d<2400?.28:d<3600?.12:.05)*THIN)*limit)
  }
  const near=[...share.keys()].sort((a,b)=>share.get(b)-share.get(a)||a-b)
  plant(near,1,v=>share.get(v))

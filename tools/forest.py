@@ -270,7 +270,7 @@ def pack():
     soft = lambda a: np.asarray(Image.fromarray(a[::5, ::5].astype("f4")).resize((PX, PY), Image.Resampling.BICUBIC))
     cover[fill] = np.clip(soft(mapped), 0, 1)[fill]
     height[fill] = np.clip(soft(mapped*up(ch)/10), 0, 30)[fill]
-    j, i = np.nonzero(fill & (rng.random(cover.shape) < mapped*.24*min(1, (CELL/5)**2)))
+    j, i = np.nonzero(fill & (rng.random(cover.shape) < mapped*.24*min(2, (CELL/5)**2)))
     tall = up(ch)[j, i]/10*rng.uniform(.65, 1.25, len(j))
     keep = tall >= LOW
     j, i, tall = j[keep], i[keep], np.minimum(tall[keep], 32)

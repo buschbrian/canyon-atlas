@@ -13,7 +13,7 @@ import re
 import numpy as np
 import rasterio
 
-from area import (CELL, CLOCK, CONTACT, ENTRANCE, EPSG, GATE, HEIGHT, MERIDIAN, PUBLISHER, ROAD, RULES, TIMEZONE, TITLE, TOP,
+from area import (CELL, CLOCK, CONTACT, ENTRANCE, EPSG, GATE, HEIGHT, MERIDIAN, OUTLINE, PUBLISHER, ROAD, RULES, TIMEZONE, TITLE, TOP,
                   WEST, WIDTH, WINTER_GATE, stretch)
 
 with rasterio.open("work/dem5.tif") as src:
@@ -64,8 +64,8 @@ for name, find, count in [(APP, ")*1.45", 2), (APP, "1.45× vertical scale", 1),
     edit(name, find, find.replace("1.45", f"{STRETCH:g}"), count)
 if STRETCH > 1.45:   # Flyovers use nearly true heights. Trees keep their size there while the ground is pressed down.
     edit(FLIGHT, "Forest.uniforms.tall.value=1\n", f"Forest.uniforms.tall.value={STRETCH/1.45:.3g}\n")
-if STRETCH > 1.45 or (HIGH-MIDDLE)*STRETCH > 1050:   # The sides of the block reach below the lowest ground.
-    edit(APP, "p.getZ(id):-1350)", f"p.getZ(id):{-round((HIGH-MIDDLE)*STRETCH)-300})")
+if OUTLINE or STRETCH > 1.45 or (HIGH-MIDDLE)*STRETCH > 1050:   # The sides of the block reach below the lowest ground.
+    edit(APP, "p.getZ(id):-1350)", f"p.getZ(id):{-round((HIGH-MIDDLE)*STRETCH)-round(300*min(1, max(WIDTH/20000, HEIGHT/10000)))})")
 NAMES = Path("work/names.csv")
 if NAMES.exists() and not any(r["kind"] == "peak" for r in csv.DictReader(NAMES.open())):
     edit(APP, "lake:1.6,pass:2.2,basin:2.2,spring:4}", "lake:.7,pass:2.2,basin:.7,spring:1.2}")   # With no peaks, water leads.
@@ -177,6 +177,7 @@ edit(APP, "'Canyon trails'", "'Trails'")
 
 # Page header, footer and notices.
 PAGE, name = "public/index.html", html.escape(TITLE)
+edit(APP, "USGS 3DEP · LiDAR relief", "USGS 3DEP · Shaded relief")   # Some of the ground may come from older surveys.
 if FLAT or COARSE:   # With almost nothing as steep as 25 degrees there is no slope layer to show and no avalanche terrain.
     edit(APP, "+'</div>':'')+\n  row('slope','Slope angle','25° and steeper from LiDAR')+(Steep.state==='failed'?'<small>The slope layer could not load.</small>':'')", "+'</div>':'')")
     edit(APP, " Avalanche information is separate.", "")
@@ -188,6 +189,8 @@ if FLAT or COARSE:   # With almost nothing as steep as 25 degrees there is no sl
     edit(TRIPS, 'viewBox="0 0 340 172" id="tripChart" role="img" aria-label="Elevation, trees, side slope and sun', 'viewBox="0 0 340 157" id="tripChart" role="img" aria-label="Elevation, trees and sun')
     edit(TRIPS, "+(steep>.02?' · '+Math.round(steep*100)+'% beside slopes of 30° or more':'')", "")
     edit(PAGE, "Map look: trees, season, sun and slope angle", "Map look: trees, season and sun")
+else:
+    edit(APP, "25° and steeper from LiDAR", "25° and steeper")
 edit(PAGE, re.compile(r"<title>.*?</title>"), "<title>"+name+" • Recreation atlas</title>")
 edit(PAGE, re.compile(r'<meta name="description" content=".*?">'), '<meta name="description" content="Trails, parking and terrain for '+name+' on a 3D map.">')
 edit(PAGE, re.compile(r'<link rel="canonical".*?>'), "")

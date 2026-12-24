@@ -6,12 +6,23 @@ All of these sit in `public/`, or in a folder under `examples/` for a test map.
 
 | File | Holds | Made by |
 |---|---|---|
-| `data.js` | Terrain heights, trails, road, places, water | `starter/make_base.py` |
+| `data.js` | Size of the map, terrain heights, trails, road, places, water | `starter/make_base.py` |
 | `relief.jpg` | Shaded terrain, 4000 × 2000 pixels, 5 m each | `starter/make_base.py` |
 | `trees.bin`, `grove.bin` | Every tree | `tools/forest.py pack` |
 | `canopy.webp` | Crown picture, 4000 × 2000 pixels | `tools/forest.py pack` |
 | `outdoors.js` | Trail joins, tree cover and slope along trails | `tools/outdoors.py` |
 | `slope.png` | Slope angle classes, 4000 × 2000 pixels | `tools/outdoors.py` |
+
+**The sizes on this page are for a 20 × 10 km map with 5 m pixels.** A map with a drawn area can have another size. The first line of its `data.js` says so, such as `const Area={width:64000,height:76000,cell:25}`, in meters. Then:
+
+| Part | Size |
+|---|---|
+| Pictures | `width / cell` × `height / cell` pixels |
+| Terrain and vegetation cells | `5 × cell` wide |
+| Tree chunks | `512 × cell / 5` meters wide |
+| Tree positions within a chunk | Steps of `cell / 10` meters |
+
+The examples below read `Area`, so they work for any size.
 
 Millcreek's own `data.js` and `relief.jpg` came from an earlier script that is not in this repository. The format is the same.
 
@@ -20,8 +31,8 @@ Millcreek's own `data.js` and `relief.jpg` came from an earlier script that is n
 Everything uses meters from the northwest corner of the window. `x` goes east and `y` goes south.
 
 ```text
-easting  = WEST + x        x from 0 to 20000
-northing = TOP - y         y from 0 to 10000
+easting  = WEST + x        x from 0 to 20000, or width
+northing = TOP - y         y from 0 to 10000, or height
 ```
 
 | Map | `WEST` | `TOP` | EPSG |
@@ -70,23 +81,26 @@ Both files are gzip. All numbers are little-endian. After unzipping, `trees.bin`
 It needs NumPy only:
 
 ```python
-import gzip, sys
+import gzip, re, sys
 import numpy as np
 
 folder = sys.argv[1]                       # public or examples/snowies   
 near = gzip.open(folder+"/trees.bin").read()
 far = gzip.open(folder+"/grove.bin").read()
 count, measured, cols, rows, base = np.frombuffer(near, "<u4", 5)
-counts = np.frombuffer(near, "<u4", cols*rows, 20).astype(int)   # trees in each 512 m chunk
-at = 20+4*cols*rows+800*400                # skip the 800 x 400 vegetation group grid
+size = re.match(r"const Area=\{width:(\d+),height:(\d+),cell:(\d+)\}", open(folder+"/data.js").read(99))
+wide, high, cell = map(int, size.groups()) if size else (20000, 10000, 5)   # older maps have no Area line
+chunk_size, step = 512*cell/5, cell/10     # meters
+counts = np.frombuffer(near, "<u4", cols*rows, 20).astype(int)   # trees in each chunk
+at = 20+4*cols*rows+(wide//cell//5)*(high//cell//5)   # skip the vegetation group grid
 planes = lambda b: np.frombuffer(b, "u1").reshape(4, -1).T.copy().view("<u4")[:, 0]
 first, rest = planes(near[at:]), planes(far)
 have = (counts*int(base)+99)//100          # how many of each chunk are in trees.bin
 chunk = np.concatenate([np.repeat(np.arange(cols*rows), have), np.repeat(np.arange(cols*rows), counts-have)])
 v = np.concatenate([first, rest])
 assert len(v) == count == counts.sum()
-x = chunk % cols*512+(v & 1023)/2          # meters east of WEST
-y = chunk//cols*512+(v >> 10 & 1023)/2     # meters south of TOP
+x = chunk % cols*chunk_size+(v & 1023)*step       # meters east of WEST
+y = chunk//cols*chunk_size+(v >> 10 & 1023)*step  # meters south of TOP
 height = (v >> 20 & 31)+2                  # meters
 radius = (v >> 25 & 7)/2+1                 # meters
 group = v >> 28 & 7                        # 0 to 6, see the table
@@ -128,7 +142,9 @@ import numpy as np
 text = Path("public/data.js").read_text()
 D = json.loads(re.search(r"^const D=(.*)$", text, re.M)[1].rstrip(";"))
 raw = base64.b64decode(re.search(r'const raw=atob\("([^"]+)"\)', text)[1])
-mesh = np.frombuffer(raw, "<u2").reshape(401, 801)   # mesh[row, column], 25 m apart
+size = re.match(r"const Area=\{width:(\d+),height:(\d+),cell:(\d+)\}", text)
+wide, high, cell = map(int, size.groups()) if size else (20000, 10000, 5)
+mesh = np.frombuffer(raw, "<u2").reshape(high//cell//5+1, wide//cell//5+1)   # mesh[row, column], five pixels apart
 if "v/10-100" in Path("public/app.js").read_text():
     mesh = mesh/10-100   # The newer kind. Now both are in meters.
 print(mesh.min(), "to", mesh.max(), "m,", len(D["routes"]), "trails")
@@ -146,6 +162,8 @@ In `D`:
 | `roads` | A list of lines, each a list of `[x, y]` |
 | `places` | `[name, kind, x, y, height in meters, zone]`. Parking adds a note and trail numbers separated by spaces |
 | `lakes`, `streams` | Polygons and lines |
+| `wasatch` | Other main roads. The name is left over from Millcreek |
+| `area` | The drawn outline, as polygons made of rings. Only on maps with a drawn area |
 
 Each trail:
 
