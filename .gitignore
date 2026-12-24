@@ -14,3 +14,4 @@ node_modules/
 
 .lidar/
 work/
+__pycache__/

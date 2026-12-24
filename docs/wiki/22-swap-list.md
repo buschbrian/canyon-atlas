@@ -2,7 +2,7 @@
 
 Every Millcreek-specific value we found, and how to change it. Search for the text shown, since line numbers move.
 
-**Done by the starter script** means `starter/new_area.py` changes it for you.
+**Done by the starter script** means `starter/new_area.py` changes it for you, using your settings in `starter/area.py`.
 
 ## Position, time and terrain
 
@@ -24,10 +24,13 @@ Every Millcreek-specific value we found, and how to change it. Search for the te
 |---|---|---|
 | Terrain, trails, road, places | `public/data.js`, `public/relief.jpg` | `starter/make_base.py` |
 | Trees and canopy | `trees.bin`, `grove.bin`, `canopy.webp` | [Page 7](07-forest.md) |
-| Vegetation codes | `TYPES` in `tools/forest.py` | By hand |
+| Kinds of tree | `work/tree_groups.csv`, which replaces `TYPES` in `tools/forest.py` | `starter/trees.py`, then check it by hand |
 | Slope, joins, peak names | `slope.png`, `outdoors.js`, `NAMES` in `tools/outdoors.py` | [Page 8](08-route-planner.md) |
 | `Winter Gate` | `tools/outdoors.py`, `public/app.js`, `public/outings.js` | Done by the starter script with `GATE` |
-| Leaf, grass and snow dates | `leafYear`, `dryYear`, `snowYear` in `public/forest.js` | By hand. Off until then |
+| Leaf, grass and snow dates | `leafYear`, `dryYear`, `snowYear` in `public/forest.js` | `starter/seasons.py`, or by hand. Off until then |
+| Date of the Fall button | `seasonDays` in `public/app.js` | `starter/seasons.py` |
+| Tree names and evergreen colors | `forestKinds`, `evergreen` in `public/forest.js` | `starter/trees.py` |
+| Which end of the road is the entrance | One line in `tools/outdoors.py` | Done by the starter script with `ENTRANCE` |
 | Road LiDAR list | `public/route.js`, `tools/road.json`, `tools/canyon_laz.json` | [Page 9](09-lidar-road-ride.md). Emptied in `public/` |
 | Five close-up scenes | `wasatch.json`, `booth.json`, `church.json`, `elbow.json`, `water.json`, `SITES` in `tools/detail.py` | Removed by the starter script |
 | Historic maps | `early.jpg`, `late.jpg`, `print.jpg`, `eras` in `public/app.js` | Removed by the starter script |
@@ -65,7 +68,7 @@ To fill one, add it to the `D` dictionary in `starter/make_base.py`, add its lin
 
 | Value | Where | How to swap |
 |---|---|---|
-| Forecast office `SLC` and three points | `loadWeather`, `pointsWX` in `public/app.js` | [Page 11](11-live-feeds.md) |
+| Forecast office `SLC` and three points | `loadWeather`, `pointsWX` in `public/app.js` | `starter/weather.py`, [page 11](11-live-feeds.md) |
 | Snow stations `1321:UT:SNTL`, `628:UT:SNTL` | `snowStations` in `public/conditions.js` | Page 11 |
 | Avalanche center `UAC`, zone `Salt Lake` | `dangerRating`, `loadWinter` in `public/conditions.js` | Page 11, with permission |
 | Forest Service `MILLCREEK CANYON` | `loadWinter` in `public/conditions.js` | Page 11 |

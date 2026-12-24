@@ -8,6 +8,7 @@ from pathlib import Path
 import base64
 import csv
 import json
+import re
 
 import numpy as np
 import rasterio
@@ -75,10 +76,15 @@ def agreement(profiles):
     return round(100*len(np.unique(osm_tree.query(points, predicate="dwithin", distance=25)[0]))/len(points)) if osm else 0
 
 
+def tidy(name):
+    """NAMES IN CAPITALS become Names In Capitals. Other names stay as they are."""
+    return re.sub(r"[^\W\d_]+(['\u2019\u02bb][^\W\d_]+)*", lambda m: m[0].capitalize(), name) if name.isupper() else name
+
+
 names = {}
 def trail_key(p):
     key = str(p[TRAIL_ID]).strip()
-    names.setdefault(key, str(p[TRAIL_NAME]).strip().title())
+    names.setdefault(key, tidy(str(p[TRAIL_NAME]).strip()))
     return key
 
 routes = {}

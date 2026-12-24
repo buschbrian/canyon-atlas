@@ -20,16 +20,17 @@ Read this before step 5. Each one cost us time or could mislead a visitor.
 
 - **A line in an inventory is not permission to walk there.**
 - **The road must be one line.** A loop or divided section breaks it into pieces.
-- **An entrance at the east end** makes the gate and distances run backward until you flip one line. See [page 8](08-route-planner.md).
+- **The wrong `ENTRANCE`** makes the gate and distances run backward. See [page 8](08-route-planner.md).
+- **A road that leaves the window and comes back** breaks into pieces. `osm.py` keeps the longest one. Move the window if you need the rest.
 - **Trails that look joined may not be.** Zoom in. The tool lists gaps up to 30 m and never joins wider ones.
 - **A match with OpenStreetMap proves little.** Both may have copied the same old map, or the nearby path may be a different one.
 - **Run the planner again after every trail change.** It stores its own copy of the trail points. If you forget, routes go wrong with no error.
 
 ## Forest
 
-- Vegetation codes missing from `TYPES` get no trees. In Colorado this removed the ponderosa pine forest until we added it.
-- The seasonal snow line describes the Wasatch. Turned on elsewhere, it draws snow at the wrong height.
-- The page says "measured by LiDAR" even when no tree is.
+- **The table of tree groups comes from names, not from a survey.** `trees.py` makes a first guess for every forest type. Have someone local look at it.
+- **Skip `trees.py` and most forests stay bare.** `forest.py` by itself knows only the types near Salt Lake City. In 11 of 16 places we checked, that was no trees at all.
+- The snow line from satellites is for open ground. Shaded forest keeps snow longer.
 
 ## Feeds and rules
 

@@ -7,6 +7,7 @@ updates the group names and colors in public/forest.js.
 """
 from pathlib import Path
 import csv
+import json
 import re
 import urllib.parse
 import urllib.request
@@ -16,11 +17,21 @@ import rasterio
 
 from area import BBOX, EPSG, REGION, TOP, WEST
 
-MAPS, TABLE = Path(".lidar/landfire"), Path("work/tree_groups.csv")
+MAPS, TABLE, SEASONS = Path(".lidar/landfire"), Path("work/tree_groups.csv"), Path("work/seasons.json")
 GROUPS = ["conifer", "spruce", "aspen", "maple", "oak", "small", "leafy"]   # Same order as in tools/forest.py.
 LARCH, LIVE = "larch", "broadleaf evergreen"
 EAST = BBOX[0] > -97 and REGION == "CONUS"
 has = lambda words, name: re.search(words, name, re.I)
+
+# Day of the year, color and leaf cover, as set by hand for Mill Creek Canyon. seasons.py finds the days for your area.
+LEAVES = {
+ 2:[[1,"#a89f8e",.35],[128,"#a89f8e",.35],[148,"#96b862",.9],[185,"#7ba354",1],[250,"#8aa84d",1],[266,"#dcb035",1],[282,"#e3a526",.95],[300,"#bf9a4b",.5],[312,"#a89f8e",.35],[366,"#a89f8e",.35]],
+ 3:[[1,"#93806f",.35],[118,"#93806f",.35],[138,"#8aad5a",.95],[180,"#5f8c49",1],[246,"#78904a",1],[260,"#b9592f",1],[276,"#ab4a2e",.95],[294,"#96623f",.5],[305,"#93806f",.35],[366,"#93806f",.35]],
+ 4:[[1,"#8c7a62",.45],[132,"#8c7a62",.45],[154,"#86a25a",.95],[190,"#64854a",1],[258,"#7d8748",1],[276,"#b0692f",1],[300,"#96683f",.75],[320,"#8c7a62",.45],[366,"#8c7a62",.45]],
+ 5:[[1,"#8d8069",.4],[118,"#8d8069",.4],[140,"#93b06a",.9],[180,"#6b9058",1],[258,"#7d9a58",1],[276,"#c9a93c",1],[290,"#dfae2f",1],[306,"#c08f3c",.7],[320,"#8d8069",.4],[366,"#8d8069",.4]],
+ 6:[[1,"#998c7b",.4],[110,"#998c7b",.4],[132,"#8cae66",.95],[180,"#668f55",1],[270,"#85984f",1],[290,"#d0a344",.95],[312,"#998c7b",.4],[366,"#998c7b",.4]]}
+MILL_CREEK = [125, 151, 177, 220, 263, 297]   # NASA's leaf dates for the same place: start, half, full, first loss, half, bare.
+BRIGHT = {"#b9592f":"#cf6a2c", "#ab4a2e":"#c4482a", "#96623f":"#a5643c"}   # Sugar and red maple turn brighter than bigtooth maple.
 
 
 def leafy(name):
@@ -132,40 +143,52 @@ def suggest(share, names):
     return table, {slots[g]:g for g in looks}
 
 
+def leaf_rows(group, dates):
+    """One line of leafYear, with each day moved to the same point in the local season."""
+    out, day = [], 0
+    rows = LEAVES[group]
+    if group == 6 and EAST:   # Beech, birch and tulip tree turn earlier than western cottonwood.
+        rows = [[{270:258, 290:280, 312:308}.get(d, d), color, leaf] for d, color, leaf in rows]
+    for d, color, leaf in rows:
+        day = max(day+1, round(float(np.interp(d, [1, *MILL_CREEK, 366], [1, *dates, 366]))))
+        out.append(f"[{day},'{BRIGHT.get(color, color) if EAST else color}',{leaf:g}]")
+    assert day <= 366, "The leaf dates do not fit in one year"
+    return f" {group}:["+",".join(out)+"]"
+
+
 def dress(looks, area):
-    """Group names and colors in public/forest.js."""
+    """Group names, colors and dates in public/forest.js."""
     path = Path("public/forest.js")
     text = path.read_text()
     names = ["Pine and hemlock" if EAST else "Mixed conifer", "Spruce and fir", "Aspen and birch" if EAST or REGION == "AK" else "Aspen",
              "Maple", "Oak", "Juniper and pinyon", "Other leafy trees"]
     green = {0:"#35614a", 1:"#2b564d", 5:"#5d7352"}
-    rows = {}
-    if looks.get("small") == LARCH:
-        names[5] = "Bald cypress" if EAST and BBOX[3] < 38 else "Larch"
-        del green[5]
-        rows[5] = "[[1,'#8d8069',.4],[118,'#8d8069',.4],[140,'#93b06a',.9],[180,'#6b9058',1],[255,'#7d9a58',1],[272,'#c9a93c',1],[288,'#dfae2f',1],[304,'#c08f3c',.7],[318,'#8d8069',.4],[366,'#8d8069',.4]]"
     for slot, look in looks.items():
-        if look == LIVE:
+        k = GROUPS.index(slot)
+        if look == LARCH:
+            names[k] = "Bald cypress" if EAST and BBOX[3] < 38 else "Larch"
+            del green[k]
+        else:
             warm = REGION in ("HI", "PRVI") or BBOX[3] < 29
-            names[GROUPS.index(slot)] = "Broadleaf evergreen" if warm else "Evergreen oak and similar"
-            green[GROUPS.index(slot)] = "#3f6e3c" if warm else "#566b45"
-    if EAST:   # Sugar and red maple turn brighter than bigtooth maple.
-        text = re.sub(r"^ 3:\[.*$", lambda m: m[0].replace("#b9592f", "#cf6a2c").replace("#ab4a2e", "#c4482a").replace("#96623f", "#a5643c"), text, flags=re.M)
-    quoted = lambda s: "'"+s+"'"
-    text, a = re.subn(r"^const forestKinds=.*$", lambda m: "const forestKinds=["+",".join(map(quoted, names))+"]", text, flags=re.M)
-    text, b = re.subn(r"^const evergreen=.*$", lambda m: "const evergreen={"+",".join(f"{k}:{quoted(v)}" for k, v in sorted(green.items()))+"}", text, flags=re.M)
-    text = re.sub(r"^ 5:\[.*\n", "", text, flags=re.M)
-    if rows:
-        text, c = re.subn(r"^( 4:\[.*)$", lambda m: m[1]+"\n 5:"+rows[5]+",", text, flags=re.M)
-        assert c == 1, "leafYear in public/forest.js has changed"
-    assert a == b == 1, "public/forest.js has changed"
+            names[k] = "Broadleaf evergreen" if warm else "Evergreen oak and similar"
+            green[k] = "#3f6e3c" if warm else "#566b45"
+    seasons = json.loads(SEASONS.read_text()) if SEASONS.exists() else {}
+    dates = [round(v) for v in seasons.get("leaves") or MILL_CREEK]
+    lines = {"forestKinds":"["+",".join(f"'{n}'" for n in names)+"]", "evergreen":"{"+",".join(f"{k}:'{v}'" for k, v in sorted(green.items()))+"}",
+             "leafYear":"{\n"+",\n".join(leaf_rows(k, dates) for k in LEAVES if k not in green)+"\n}"}
+    for name in ("snowYear", "dryYear"):
+        if name in seasons:
+            lines[name] = json.dumps(seasons[name], separators=(",", ":"))
+    for name, value in lines.items():
+        shape = r"\{\n.*?\n\}$" if name == "leafYear" else ".*$"
+        text, n = re.subn(rf"^const {name}="+shape, lambda m: f"const {name}={value}", text, flags=re.M | (re.S if name == "leafYear" else 0))
+        assert n == 1, f"{name} in public/forest.js has changed"
     path.write_text(text)
-    for i in np.argsort([-area[g] for g in GROUPS]):
-        if area[GROUPS[i]] >= .05:
-            print(f"  {area[GROUPS[i]]:5.1f}% of the window  {GROUPS[i]:8} drawn as {names[i]}")
+    return names
 
 
-if __name__ == "__main__":
+def load():
+    """The LANDFIRE maps, the table of groups and the looks they need."""
     MAPS.mkdir(parents=True, exist_ok=True)
     for layer in ("EVT", "CC", "CH"):
         query = {"bbox":f"{WEST-100},{TOP-10100},{WEST+20100},{TOP+100}", "bboxSR":EPSG, "imageSR":EPSG, "size":"808,408", "format":"tiff",
@@ -179,22 +202,31 @@ if __name__ == "__main__":
     share = {int(c):100*k/320000 for c, k in sorted(zip(codes, n), key=lambda p: -p[1])}
     table, looks = suggest(share, names)
     if TABLE.exists():
+        print("Using", TABLE, "with your edits. Delete it to start over.")
         table = list(csv.DictReader(open(TABLE)))
-        print("Read", TABLE, "with your edits. Delete it to start over.")
     else:
         with open(TABLE, "w", newline="") as fp:
             out = csv.DictWriter(fp, ["code", "percent", "name", *GROUPS])
             out.writeheader()
             out.writerows(table)
-        print("Wrote", TABLE)
     area = dict.fromkeys(GROUPS, 0)
     for r in table:
         assert sum(float(r[g]) for g in GROUPS) == 100, f"The groups for {r['code']} must add up to 100"
-        print(f"{float(r['percent']):5.1f}%  {r['code']}  {r['name'][:62]:62}  "+", ".join(f"{g} {r[g]}" for g in GROUPS if float(r[g])))
         for g in GROUPS:
             area[g] += float(r["percent"])*float(r[g])/100
-    missing = {c:p for c, p in share.items() if names.get(c, {}).get("EVT_LF") == "Tree" and str(c) not in {str(r["code"]) for r in table}}
+    listed = {int(r["code"]) for r in table}
+    missing = {c:p for c, p in share.items() if names.get(c, {}).get("EVT_LF") == "Tree" and c not in listed}
+    return table, looks, area, missing
+
+
+if __name__ == "__main__":
+    table, looks, area, missing = load()
+    for r in table:
+        print(f"{float(r['percent']):5.1f}%  {r['code']}  {r['name'][:62]:62}  "+", ".join(f"{g} {r[g]}" for g in GROUPS if float(r[g])))
     if missing:
         print("No row in the table, so no trees:", ", ".join(f"{c} ({p:.1f}%)" for c, p in missing.items()))
-    dress(looks, area)
-    print("Next: python -B tools/forest.py pack")
+    names = dress(looks, area)
+    for i in np.argsort([-area[g] for g in GROUPS]):
+        if area[GROUPS[i]] >= .05:
+            print(f"  {area[GROUPS[i]]:5.1f}% of the window  {GROUPS[i]:8} drawn as {names[i]}")
+    print("Change the shares in", TABLE, "if you know better. Next: python -B tools/forest.py pack")

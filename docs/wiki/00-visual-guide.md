@@ -56,6 +56,14 @@ Aspens turn gold in late September. Maples go red a little earlier. Evergreens s
 
 Snow lasts longer on slopes that face away from the sun. These are typical dates for the mountains near Salt Lake City, **not a snow report**.
 
+## It works in other places too
+
+![Test maps in New Hampshire, Arkansas, Washington, California, Alaska and Hawaii](images/six-states.jpg)
+
+*Test maps made from free national data. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).*
+
+The scripts look up which trees grow in your area, when their leaves turn and where snow usually lies. [What changes in other states](27-other-states.md)
+
 ## Build one for your place
 
 ![A first map with terrain and trails, a planning map with trees, and a LiDAR edition with houses and trees along the road](images/three-editions.jpg)

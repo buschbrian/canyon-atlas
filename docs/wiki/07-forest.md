@@ -13,52 +13,38 @@ Way A gives a believable forest, not a measured one. Millcreek uses B near the c
 
 ## Way A. LANDFIRE trees
 
-### Step 1. Download three layers
-
-The export covers your window plus 100 m on each side. Set your corner and EPSG code:
+### Step 1. See what grows there
 
 ```sh
-WEST=495000; TOP=4300000; EPSG=26913
-mkdir -p .lidar/landfire
-for LAYER in EVT CC CH; do
-  curl -sG "https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2024/LF2024_${LAYER}_CONUS/ImageServer/exportImage" \
-    -d "bbox=$((WEST-100)),$((TOP-10100)),$((WEST+20100)),$((TOP+100))" \
-    -d bboxSR=$EPSG -d imageSR=$EPSG -d size=808,408 -d format=tiff -d pixelType=S16 \
-    -d interpolation=RSP_NearestNeighbor -d f=image -o .lidar/landfire/$LAYER.tif
-done
-curl -s https://landfire.gov/sites/default/files/CSV/2024/LF2024_EVT.csv -o .lidar/landfire/LF2024_EVT.csv
+python -B starter/trees.py
 ```
 
-`EVT` is vegetation type, `CC` is canopy cover and `CH` is canopy height. On the Millcreek area these commands return exactly the files Millcreek used. They cover the lower 48 states only.
+It downloads three LANDFIRE maps for your window: vegetation type, canopy cover and canopy height. Then it lists every kind of forest it found and how it plans to draw each one. LANDFIRE covers all 50 states and Puerto Rico. Here is part of the New Hampshire test:
 
-### Step 2. Add your tree types
-
-The atlas knows 21 vegetation codes that occur near Millcreek. **Codes it does not know get no trees.** List yours:
-
-```sh
-python -B starter/evt_codes.py
+```text
+ 39.2%  7302  Laurentian-Acadian Northern Hardwoods Forest     aspen 20, maple 50, leafy 30
+ 32.8%  7374  Acadian-Appalachian Montane Spruce-Fir Forest    spruce 75, aspen 15, maple 10
 ```
 
-For each wooded type marked `NOT GROUPED`, add its number to `TYPES` in `tools/forest.py`. Choose the closest group:
+The first number is the share of the window. The last part is the mix: of every 100 trees in a northern hardwood forest, 20 are drawn as aspen and birch, 50 as maple and 30 as other leafy trees.
 
-| Group | Looks like |
+### Step 2. Correct the mix
+
+The plan is a set of rules that read LANDFIRE's names, not a survey. **Someone who knows your woods should look at it.** Open `work/tree_groups.csv` in a spreadsheet and change the shares. Each row must add up to 100.
+
+| Column | Looks like |
 |---|---|
-| `CONIFER` | Tall evergreens: pine, Douglas-fir, white fir |
-| `SUBALPINE` | Narrow, darker evergreens: spruce, subalpine fir |
-| `WOODLAND` | Small round evergreens: pinyon, juniper, mountain mahogany |
-| `ASPEN` | Leaves turn yellow in fall |
-| `MAPLE` | Leaves turn red |
-| `OAK` | Leaves turn rust brown |
-| `MIXED` | Split between aspen and conifer |
-| `OTHER` | No trees: grass, roads, developed land |
+| `conifer` | Tall evergreens: pine, hemlock, Douglas-fir |
+| `spruce` | Narrow, darker evergreens: spruce, fir |
+| `aspen` | White trunks. Yellow in fall: aspen, birch |
+| `maple` | Red or orange in fall |
+| `oak` | Rust brown in fall: oak, hickory |
+| `small` | Small round evergreens: juniper, pinyon |
+| `leafy` | Gold in fall: beech, cottonwood, tulip tree and the rest |
 
-In Colorado Springs, ponderosa pine is code 7054. It covers 12.8 percent of the window and was missing, so we added it. We also added 7050, lodgepole pine, and 7059, pinyon and juniper:
+Two kinds of tree borrow a column, and the script tells you when that happens. Larch and bald cypress, which turn gold and drop their needles, use `small`. Live oak and tropical trees, which are leafy and stay green, use `oak` or `leafy`, whichever your area needs less.
 
-```python
-TYPES = {7054:CONIFER, 7050:CONIFER, 7059:WOODLAND, 7051:CONIFER, 7052:CONIFER, ...
-```
-
-Keep the rest of the line. For forest types that don't fit, such as eastern hardwoods or palms, see "Make it your own" on [page 25](25-trees-and-seasons.md). We have not done that.
+Then run `trees.py` again. It keeps your edits and updates the names and colors in `public/forest.js`.
 
 ### Step 3. Place the trees
 
@@ -66,35 +52,35 @@ Keep the rest of the line. For forest types that don't fit, such as eastern hard
 python -B tools/forest.py pack
 ```
 
-This writes `public/trees.bin`, `public/grove.bin` and `public/canopy.webp`. The result is the same each time you run it.
+This writes `public/trees.bin`, `public/grove.bin` and `public/canopy.webp`. The result is the same each time you run it. Run it again whenever you change the mix.
 
-### Step 4. Fix the wording
-
-With LANDFIRE alone, no tree is measured. In `public/app.js`, search for `trees measured by LiDAR` and change
-
-```js
-Forest.measured.toLocaleString('en-US')+' trees measured by LiDAR, others estimated'
-```
-
-to
-
-```js
-'Trees are estimated from LANDFIRE 2024 maps'
-```
-
-Say the same on your Sources page.
-
-Reload the map and compare it with an aerial photo. To see how the trees are drawn, read [page 25](25-trees-and-seasons.md).
+Reload the map and compare it with an aerial photo. The page says that trees are estimated from LANDFIRE. Say the same on your Sources page. To see how the trees are drawn, read [page 25](25-trees-and-seasons.md).
 
 ## Seasons (optional)
 
-The starter script turns seasonal colors off, because leaf and snow dates in `public/forest.js` describe the Wasatch Range. To use them:
+The map starts with seasons off, because the original leaf and snow dates describe the mountains near Salt Lake City. This finds dates for your area and turns seasons on:
 
-1. Ask someone local when leaves turn and where the snow line usually sits each month.
-2. Edit `leafYear`, `dryYear` and `snowYear`. The numbers are day of the year, and snow heights are in meters.
-3. In `public/app.js`, change `season:false` to `season:true`.
+```sh
+python -B starter/seasons.py
+```
 
-Keep the text that says this is typical and not a snow report. [Page 25](25-trees-and-seasons.md) explains how the colors and snow work.
+It takes about a minute or two and needs no account. It reads:
+
+| For | It uses |
+|---|---|
+| Leaves | NASA's yearly record of when leaves come out, fade and fall, for 500 m squares since 2018 |
+| Snow | Five to six years of Sentinel-2 satellite pictures. It finds the height where snow usually starts, on shaded and on sunny slopes, twice a month |
+| Dry grass | How green the open ground looks in the same pictures |
+
+It prints what it found. **Ask someone local whether the dates look right.** To change them, edit `leafYear`, `snowYear` and `dryYear` in `public/forest.js`. In that file, days are counted from January 1 and heights are in meters.
+
+We compared the best color day with travel and foliage guides in three places, and it fell inside their range each time. [Page 27](27-other-states.md#how-close-are-the-dates) has the numbers.
+
+What it can't see:
+
+- **Snow under evergreens.** Trees hide it, and shaded forest keeps snow longer than open ground. In Montana the satellite season came out about two weeks shorter than the snow station's.
+- **Leaves where few trees drop them.** It says so and leaves the dates alone.
+- **This year.** These are typical dates. Keep the text on the map that says it is not a snow report.
 
 ## Way B. LiDAR trees
 

@@ -10,14 +10,14 @@ The `work/` folder should now hold:
 |---|---|
 | `dem5.tif` | [Page 5](05-terrain.md) |
 | `trails.geojson` | [Page 3](03-find-your-data.md) |
-| `roads.geojson` | Page 3, cleaned to one line |
+| `roads.geojson` | Page 3, one line |
 | `places.csv` | Page 3 |
 | `osm.geojson` | Page 3, strongly advised |
 | `lakes.geojson`, `streams.geojson` | Page 3, if you have water to show |
 
 ## Step 2. Build the map (required)
 
-Open `starter/make_base.py`. Set `WEST`, `TOP` and `EPSG` to the same values as before. If your trail fields are not called `trail_no` and `trail_name`, change `TRAIL_ID` and `TRAIL_NAME`. Then run:
+If your trail fields are not called `trail_no` and `trail_name`, change `TRAIL_ID` and `TRAIL_NAME` in `starter/area.py`. Then run:
 
 ```sh
 python starter/make_base.py
@@ -39,7 +39,7 @@ Open each trail in the atlas and check:
 2. **The parts make sense.** A trail with a gap has several parts, each with its own profile. The atlas does not join them. A gap may be real, or a mistake in the source.
 3. **The gain looks right.** Compare a known climb with a guidebook or GPS track.
 4. **The trail is open to the public.** An inventory can list closed, planned or private routes. Remove those.
-5. **The name is what visitors call it.** The script turns names into title case, which can spoil names such as "McDonald".
+5. **The name is what visitors call it.** The script changes names written in capitals to small letters, which can spoil names such as "McDonald".
 
 "Alignment uncertain" means fewer than 75 percent of the points are within 25 m of an OpenStreetMap path. Either source could be wrong. Agreement does not prove that a trail is open.
 

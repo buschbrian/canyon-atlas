@@ -103,7 +103,7 @@ The first part of any chunk is a fair sample that leans toward taller trees. To 
 
 ### Color them
 
-`treeLook(group, day)` in `forest.js` returns the color and leaf fullness for a day of the year. It blends `leafYear` in plain RGB between the two nearest dates. Groups 0, 1 and 5 keep the one color in `evergreen`.
+`treeLook(group, day)` in `forest.js` returns the color and leaf fullness for a day of the year. It blends `leafYear` in plain RGB between the two nearest dates. Groups 0, 1 and 5 keep the one color in `evergreen`, unless `starter/trees.py` gave a group to larch or an evergreen broadleaf tree.
 
 `canopy.webp` is gray crown shading, with tree cover as its transparency. Multiply it by the group color to paint the ground. To match the map exactly, first brighten the color 1.32 times, average aspen and conifer in mixed cells, and draw the result at 90 percent. `dressForest()` and `paintForest()` do this.
 

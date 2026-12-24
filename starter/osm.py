@@ -13,6 +13,7 @@ import heapq
 import json
 import re
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -132,9 +133,13 @@ def single_line(lines):
     return sh.LineString(longest[0][1]), [round(d) for d, _ in longest[1:]]
 
 
+def fold(name):
+    """Small letters without accents or apostrophes, so that Kokee matches Kōkeʻe."""
+    return "".join(c for c in unicodedata.normalize("NFD", name.lower()) if not unicodedata.combining(c) and c not in "'’‘ʻ`")
+
+
 def road(found):
-    plain = ROAD.lower()
-    lines = [g for t, g in found.values() if t["highway"] not in PATHS and plain in (t.get("name", "").lower(), *(r.strip() for r in t.get("ref", "").lower().split(";")))]
+    lines = [g for t, g in found.values() if t["highway"] not in PATHS and fold(ROAD) in (fold(t.get("name", "")), *(r.strip() for r in fold(t.get("ref", "")).split(";")))]
     if not lines:
         named = defaultdict(float)
         for t, g in found.values():
@@ -188,13 +193,19 @@ def titles(found):
 
 def trails(found):
     """Trails from OpenStreetMap alone, for places where no agency publishes them."""
-    names, groups = titles(found), defaultdict(list)
+    names, groups, left = titles(found), defaultdict(list), set()
     for i, name in names.items():
-        if found[i][1].intersects(WINDOW):
-            groups[name].append(i)
+        tags, line = found[i]
+        if line.intersects(WINDOW):
+            # Dirt roads, climbers' routes and paths that people made themselves are not trails to send visitors to.
+            road = tags["highway"] == "track" and re.search(r"\b(road|rd|drive|street|avenue|lane)$", name, re.I)
+            if road or tags.get("informal") == "yes" or "alpine" in tags.get("sac_scale", "") or re.search("approach|descent|climb|scramble", name, re.I):
+                left.add(name)
+            else:
+                groups[name].append(i)
     rows, ids = [], {}
     for name in sorted(groups):
-        key = re.sub(r"[^A-Za-z0-9]+", "-", re.sub(r"\btrail\b", "", name, flags=re.I)).strip("-")[:24] or "trail"
+        key = re.sub(r"[^a-z0-9]+", "-", re.sub(r"\btrail\b", "", fold(name))).strip("-")[:24] or "trail"
         while key in ids.values() or key.upper().startswith(("SNO", "1900G")):
             key = "T-"+key
         ids[name] = key
@@ -202,12 +213,14 @@ def trails(found):
     write("trails.geojson", rows)
     blank = sum(g.intersection(WINDOW).length for i, (t, g) in found.items() if is_path(t) and i not in names)
     print(f"Trails: {len(ids)} from OpenStreetMap, {sum(g.intersection(WINDOW).length for g, _ in rows)/MILE:.0f} mi. Another {blank/MILE:.0f} mi of paths have no name and were left out.")
+    if left := sorted(left-set(groups)):
+        print(f"  Left out {len(left)} dirt roads, climbers' routes and informal paths:", ", ".join(left))
     print("  Nobody has checked that these trails are open to the public. Compare them with the land manager's map.")
 
 
 def plain(name):
     """A name without the words that agencies write in different ways."""
-    words = re.sub(r"[^a-z0-9 ]", "", name.lower().replace("-", " ").replace("/", " ")).split()
+    words = re.sub(r"[^a-z0-9 ]", "", fold(name).replace("-", " ").replace("/", " ")).split()
     return " ".join(sorted(w.rstrip("s") for w in words if w not in ("trail", "tr", "the", "path", "nrt", "mount", "mountain", "mt", "mtn")))
 
 

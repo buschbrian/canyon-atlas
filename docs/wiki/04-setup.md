@@ -1,6 +1,6 @@
 # 4. Setup
 
-**Required.** Install the tools and make your own copy of the code. If you installed the tools before [page 2](02-choose-your-area.md), start at "Copy the code".
+**Required.** Install the tools and make your own copy of the code. Do this page before [page 2](02-choose-your-area.md).
 
 ## Install the tools
 
@@ -60,6 +60,6 @@ You are looking at Mill Creek Canyon. If this fails, fix it before you change an
 | `.lidar/` | Point clouds and large working files. You create this | No. Never serve or commit it |
 | `starter/` | The scripts described on page 24 | No |
 
-Git already ignores `.lidar/`, `.tif`, `.geojson`, `.csv` and `.laz` files. It ignores `work/` too. Move the `work` folder from page 3 into your copy.
+Git already ignores `.lidar/`, `.tif`, `.geojson`, `.csv` and `.laz` files. It ignores `work/` too, so back that folder up yourself.
 
-Next: [Terrain](05-terrain.md). Read [Pitfalls](20-pitfalls.md) first.
+Next: [Choose your area](02-choose-your-area.md)

@@ -9,6 +9,7 @@ const {D,raw,O,offline} = vm.runInNewContext(read('data.js')+'\n'+read('outdoors
   '\n;({D,raw,O,offline:offlineFiles})',{atob})
 assert.equal(raw.length,801*401*2,'terrain mesh size')
 for (const f of offline) assert(f==='./'||files.includes(f),'offline list names a missing file: '+f)
+for (const f of ['canopy.webp','slope.png','trees.bin','grove.bin']) assert(offline.includes(f)||!files.includes(f),'add '+f+' to offlineFiles in public/flight.js, so that Save map keeps it')
 let samples = 0
 for (const [key,r] of Object.entries(D.routes)) {
   assert(r.name&&r.osm>=0&&r.osm<=100&&r.lines.length===r.profiles.length,key)

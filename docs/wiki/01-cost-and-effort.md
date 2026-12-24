@@ -28,6 +28,7 @@ Measured on an Apple M6 laptop with 12 cores and 32 GB of memory. The LiDAR time
 | Read elevation from USGS and make the 5 m grid | About 20 seconds | Under 100 MB |
 | Build the first map | A few seconds | Under 100 MB |
 | Trees from LANDFIRE | About 2 seconds | A few MB |
+| Leaf and snow dates from satellites | 1 to 3 minutes, mostly downloading | About 20 MB |
 | Slope and route network | About 1 second | A few MB |
 | Trees from LiDAR over 97 km² | About 70 minutes, possibly including downloads | About 10 GB of point clouds |
 | LiDAR road ride, one edition | About 30 minutes after downloads | About 4 GB of downloads, plus 20 GB of working files |

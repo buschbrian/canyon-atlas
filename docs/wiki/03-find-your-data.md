@@ -2,10 +2,11 @@
 
 **Required.** Confirm that the data exists before you download anything large. Elevation decides whether the project can go ahead.
 
-Set your bounding box once. The commands below use it. It is west, south, east, north in degrees, from the end of [page 2](02-choose-your-area.md). This one is the Colorado Springs test area.
+Set your bounding box once. The commands below use it. It comes from the settings you made on [page 2](02-choose-your-area.md).
 
 ```sh
-BBOX=-105.0576,38.7586,-104.8271,38.8488
+BBOX=$(python starter/area.py)
+mkdir -p work
 ```
 
 ## What you need
@@ -13,11 +14,11 @@ BBOX=-105.0576,38.7586,-104.8271,38.8488
 | Data | Used for | Needed? | Where Millcreek got it |
 |---|---|---|---|
 | One-meter elevation | Terrain, profiles, slope | Required | USGS 3D Elevation Program |
-| Trail lines with an ID and a name | Trails and profiles | Required | Forest Service, plus one state and one shoreline trail source |
+| Trail lines with an ID and a name | Trails and profiles | Required | Forest Service, plus one state and one shoreline trail source. OpenStreetMap works where no agency publishes them |
 | The main road, as one line | Map, route planner, LiDAR ride | Required | Utah roads |
 | Parking and trailhead points | Places | Required | County, Forest Service and hand-checked points |
 | Lakes and streams | Map | Advised if you have a lake | A regional planning map |
-| OpenStreetMap paths | Checking trail lines | Strongly advised | Geofabrik extract |
+| OpenStreetMap paths | Checking or replacing trail lines | Strongly advised | Geofabrik extract |
 | LANDFIRE vegetation | Trees | Optional | LANDFIRE 2024 |
 | LiDAR point clouds | Measured trees, LiDAR ride | Optional | USGS, 2020 and 2023 surveys |
 | Building outlines | Roofs | Optional | County, City and OpenStreetMap |
@@ -36,13 +37,13 @@ for i in json.load(open("tiles.json"))["items"]: print(i["publicationDate"], i["
 
 If the second command fails with `KeyError`, the service returned an error. Wait a minute and run both again. That happened once in our tests.
 
-Look at the file names. `USGS_1M_12_x43y451_UT_StatewideNCentral_2020_A20.tif` means UTM zone 12, the 10 km square whose **northwest** corner is 430000 E, 4510000 N, from the project `UT_StatewideNCentral_2020_A20`.
+Look at the file names. `USGS_1M_12_x43y451_UT_StatewideNCentral_2020_A20.tif` means UTM zone 12, the 10 km square whose **northwest** corner is 430000 E, 4510000 N, from the project `UT_StatewideNCentral_2020_A20`. Older tiles are named like `USGS_one_meter_x30y487_NH_CT_RiverNorthL6_2015.tif`, with no zone number. Near a zone edge the same ground can appear in two zones. `gdalwarp` handles both.
 
 You need tiles for each 10 km square your window touches: `x` = easting ÷ 10,000 rounded down, and `y` = `TOP` ÷ 10,000. Write down the project names. When several projects cover the same square, note which one flew most recently.
 
 **A listed tile can be mostly empty.** Near Huntsville, Utah, the newest survey had tiles for the whole window and data for half of it. [Page 5](05-terrain.md) checks this. If ground is missing there, search again with `datasets=Original Product Resolution (OPR) Digital Elevation Model (DEM)`. Those tiles are the same bare-earth surface as each survey delivered it, in smaller squares. Run `gdalinfo` on one tile first and check that its heights are in meters. Some older surveys may use feet, and `gdalwarp` will not warn you.
 
-**No one-meter tiles?** Try the OPR search first. If it finds nothing, stop here, or ask your state GIS office. This guide does not cover coarser elevation.
+**No one-meter tiles?** Try the OPR search first. If it finds nothing, ask your state GIS office. **Alaska has few one-meter tiles.** Its statewide 5 m elevation is on the same service under `datasets=Alaska IFSAR 5 meter DEM`. We have not built a map from it.
 
 ## Trails (required)
 
@@ -52,11 +53,11 @@ Ask the agency that manages the trails first. Its data shows which trails are of
 - Your state GIS clearinghouse
 - The Bureau of Land Management or National Park Service
 - Your county or city parks department
+- For a state park, the state parks or natural resources department
 
 This downloads Forest Service trails for your window:
 
 ```sh
-mkdir -p work
 curl -sG 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/0/query' \
   -d "geometry=$BBOX" -d geometryType=esriGeometryEnvelope -d inSR=4326 \
   -d spatialRel=esriSpatialRelIntersects -d outFields=trail_no,trail_name \
@@ -69,20 +70,48 @@ For another source, export GeoJSON in longitude and latitude (EPSG 4326) as `wor
 - **IDs have no spaces.** Lines with the same ID become one trail.
 - **IDs do not start with `SNO` or `1900G`.** The Millcreek page treats those as ski routes and the Great Western Trail.
 
-## Road (required)
+**No trail data for your area?** Many state and national park trails are missing from the Forest Service layer. We checked 16 places in 16 states, and 7 had no Forest Service trails. Leave `work/trails.geojson` out, and the next step makes one from OpenStreetMap.
 
-You need the main canyon road as one continuous line. This gets it from OpenStreetMap. The `ogr2ogr` command comes with GDAL. Change the road name:
+## Road, paths and places from OpenStreetMap (required)
+
+Set `ROAD` in `starter/area.py` to your main road's name, such as `Kancamagus Highway`, or its number, such as `NH 112`. Then run:
 
 ```sh
-IFS=, read W S E N <<< "$BBOX"
-curl -sSf -A atlas-builder https://overpass-api.de/api/interpreter -o work/road.osm --data-urlencode \
-  "data=[out:xml][timeout:30];way[highway][name=\"North Cheyenne Canyon Road\"]($S,$W,$N,$E);(._;>;);out body;"
-ogr2ogr -f GeoJSON work/roads.geojson work/road.osm lines
+python starter/osm.py get
 ```
 
-This is a shared public service and it is often busy. If you see `returned error: 429` or `504`, or `ogr2ogr` cannot open the file, wait a minute and run the block again. Leave a minute between this download and the next one.
+It downloads the window once and writes:
 
-Open `roads.geojson` in QGIS. **Delete entrance loops, roundabouts, side spurs and the second half of any divided section** until one line runs from bottom to top. A road agency's centerline is often cleaner.
+| File | What it is |
+|---|---|
+| `work/roads.geojson` | The main road as one line, without side loops or the second half of a divided section |
+| `work/osm.geojson` | Every mapped path, to check your trail lines against |
+| `work/places_osm.csv` | Parking, trailheads and peaks to choose from |
+| `work/trails.geojson` | Trails made from the named paths. **Only if you did not have this file already** |
+
+If the road name is wrong, it lists the names it found. If the road leaves your window and comes back, it keeps the longest piece and tells you what it left out.
+
+**A path on OpenStreetMap may be closed, private or gone.** If your trails came from there, compare every one with the land manager's own map and delete what doesn't belong. Paths marked private are already left out.
+
+The public query servers are often busy. The script tries two of them, then OpenStreetMap's own service. If all three fail, wait a few minutes. `work/osm.json` keeps the download, so later runs don't ask again.
+
+## Put agency trails on better lines (advised)
+
+Agency trail lines can sit far from the real trail. In Montana's Big Snowy Mountains, one Forest Service line was more than 80 m from the visible tread for long stretches. OpenStreetMap was closer on the trails we could judge there. If you have agency trails, this keeps their names and numbers and uses OpenStreetMap's lines where it can:
+
+```sh
+python starter/osm.py lines
+```
+
+It switches a trail by itself only when the name matches and the lengths agree within about a third. Everything else waits in `work/osm_matches.csv`:
+
+1. Look at each row without `yes`. Open its ways at `https://www.openstreetmap.org/way/NUMBER`.
+2. If they are the same trail, write `yes` in the `use` column. You can add or remove way numbers.
+3. Run the command again. It lists any trails that used to meet and no longer do.
+
+The original lines stay in `work/trails_agency.geojson`. In the New Hampshire test, 24 of 64 trails switched by name alone.
+
+**This changes your license duties.** Trail lines from OpenStreetMap stay under its ODbL license and need its credit. See [Licenses](19-licenses.md).
 
 ## Lakes and streams (advised)
 
@@ -99,23 +128,9 @@ done
 
 The outlines show a full lake. Water levels change.
 
-## OpenStreetMap paths (strongly advised)
-
-The atlas compares each trail with OpenStreetMap and warns visitors when they disagree. Without this file every trail shows "Alignment uncertain".
-
-```sh
-curl -sSf -A atlas-builder https://overpass-api.de/api/interpreter -o work/paths.osm --data-urlencode \
-  "data=[out:xml][timeout:60];way[highway~\"^(path|track|footway|bridleway|cycleway)\$\"]($S,$W,$N,$E);(._;>;);out body;"
-ogr2ogr -f GeoJSON work/osm.geojson work/paths.osm lines
-```
-
-If it fails, wait a minute and try again, as with the road. This block uses `$W`, `$S`, `$E` and `$N` from the road step, so stay in the same terminal window.
-
-**Millcreek only:** our comparison also removed private paths and sidewalks. The commands here do not.
-
 ## Parking and trailheads (required)
 
-Make `work/places.csv` by hand or export it from QGIS. Longitude comes before latitude:
+Make `work/places.csv` by hand. `work/places_osm.csv` has the same columns, so you can copy rows from it and fix the names. Longitude comes before latitude:
 
 ```csv
 name,kind,lon,lat,zone,note,trails
@@ -130,7 +145,7 @@ Upper trailhead,TRAILHEAD,-104.9030,38.7910,,,
 | `note` | One plain sentence for parking. Use quotes if it contains a comma |
 | `trails` | IDs of trails that start at this parking area, separated by spaces |
 
-Visit each point or check it on recent imagery. Do not mark private driveways or informal pullouts. **Include one place near the top of the road**, since the route planner needs it.
+Visit each point or check it on recent imagery. Do not mark private driveways or informal pullouts. **Include one place near the far end of the road**, since the route planner needs it.
 
 ## LiDAR and LANDFIRE (optional)
 
