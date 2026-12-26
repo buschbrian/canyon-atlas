@@ -47,16 +47,21 @@ def plain(text):
     return " ".join(re.sub(r'[<>"\\]', "", html.unescape(str(text))).split())
 
 
+def has_name(properties):
+    """True when a trail line has an ID, which may be 0, and a name."""
+    return all(str("" if properties.get(k) is None else properties[k]).strip() for k in (TRAIL_ID, TRAIL_NAME))
+
+
 def trail_lines(path):
-    """The lines in a trail file, each with an ID and a name. Anything that would break a later step stops here with a plain message."""
+    """The lines in a trail file, each with an ID and a name. Lines off the map may lack them and are skipped. Anything that would break a later step stops here with a plain message."""
     try:
         rows = [f for f in json.loads(path.read_text())["features"] if f.get("geometry") and "Line" in f["geometry"]["type"] and not sh.geometry.shape(f["geometry"]).is_empty]
     except Exception as error:
         sys.exit(f"{path} can't be read as GeoJSON ({error}). Export it again in longitude and latitude, EPSG 4326")
-    bare = sum(any(str((f.get("properties") or {}).get(k) or "").strip() == "" for k in (TRAIL_ID, TRAIL_NAME)) for f in rows)
-    if bare:
-        sys.exit(f"{bare} lines in {path} have no {TRAIL_ID} or no {TRAIL_NAME}. Set TRAIL_ID and TRAIL_NAME in starter/area.py to the fields in your file, and give every line an ID and a name")
-    return rows
+    bare = [f for f in rows if not has_name(f.get("properties") or {})]
+    if here := sum(sh.geometry.shape(f["geometry"]).intersects(sh.box(*BBOX)) for f in bare):
+        sys.exit(f"{here} lines in {path} have no {TRAIL_ID} or no {TRAIL_NAME}. Set TRAIL_ID and TRAIL_NAME in starter/area.py to the fields in your file, and give every line an ID and a name")
+    return [f for f in rows if has_name(f.get("properties") or {})]
 
 
 def window(found):

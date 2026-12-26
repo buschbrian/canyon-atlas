@@ -16,7 +16,7 @@ import rasterio
 from rasterio.features import geometry_mask
 import shapely as sh
 
-from area import CELL, EPSG, HEIGHT, OUTLINE, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, detail, stretch, to_degrees, to_grid
+from area import CELL, EPSG, HEIGHT, OUTLINE, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, detail, has_name, stretch, to_degrees, to_grid
 import osm
 
 WORK, OUT = Path("work"), Path("work/area.md")
@@ -120,7 +120,7 @@ def write():
     out += table(["Road", "Number", "Inside the area"], [(n, "; ".join(sorted(numbers[n])) or "", miles(m)) for n, m in roads])
 
     listed_trails = [(p, g) for p, g in shapes("trails.geojson") if p.get("source") != "OpenStreetMap"]
-    agency = [(f"{p[TRAIL_NAME]} ({p[TRAIL_ID]})", g) for p, g in listed_trails if p.get(TRAIL_NAME) and p.get(TRAIL_ID)]
+    agency = [(f"{p[TRAIL_NAME]} ({p[TRAIL_ID]})", g) for p, g in listed_trails if has_name(p)]
     names = osm.titles(found)
     mapped, many, total = longest(((names[i], found[i][1]) for i in names if i in found), 15)
     blank = sum(g.length for i, (t, g) in found.items() if osm.is_path(t) and i not in names)

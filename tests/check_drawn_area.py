@@ -150,6 +150,8 @@ for f, words in [(feature(crossing["geometry"], {"trail_no":None, "trail_name":N
     code, said = run("osm.py", "lines")
     assert code and words in said and "Traceback" not in said, said
 assert not Path("work/trails_agency.geojson").exists(), "a file that can't be used is not kept as the agency's"
+write("work/trails.geojson", group(feature(crossing["geometry"], {"trail_no":0, "trail_name":"Zero"}), feature(line([-100, 38], [-100.1, 38]))))
+assert [f["properties"]["trail_no"] for f in area.trail_lines(Path("work/trails.geojson"))] == [0], "0 is an ID, and an unnamed line off the map does no harm"
 write("work/trails.geojson", group(crossing, outside, feature(line(), {"trail_no":"4", "trail_name":"Empty"}), feature(None, {"trail_no":"3", "trail_name":"No line"})))
 code, said = run("brief.py")
 summary = Path("work/area.md").read_text()
