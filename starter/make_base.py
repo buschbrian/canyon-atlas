@@ -16,7 +16,7 @@ from rasterio.features import rasterize
 import shapely as sh
 from PIL import Image
 
-from area import CELL, ENTRANCE, EPSG, GATE, HEIGHT, OUTLINE, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, plain, stretch, to_grid
+from area import CELL, ENTRANCE, EPSG, GATE, HEIGHT, OUTLINE, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, plain, stretch, to_grid, trail_lines
 
 IN = Path("work")   # dem5.tif, trails.geojson, roads.geojson, places.csv, and lakes.geojson and streams.geojson if you have them
 FEET = 3.28084
@@ -43,7 +43,7 @@ def read(name, key):
     groups = defaultdict(list)
     path = IN/name
     if path.exists():
-        for f in json.loads(path.read_text())["features"]:
+        for f in trail_lines(path) if name == "trails.geojson" else json.loads(path.read_text())["features"]:
             if not f["geometry"]:
                 continue
             g = sh.force_2d(sh.geometry.shape(f["geometry"]))
@@ -118,6 +118,7 @@ start = min((p for r in roads for p in (r[0], r[-1])), key=lambda p: sign*p[axis
 places = []
 with open(IN/"places.csv", newline="") as fp:
     for r in csv.DictReader(fp):   # name,kind,lon,lat,zone,note,trails
+        r = {k:plain(v or "") for k, v in r.items() if k}
         x, y = to_grid.transform(float(r["lon"]), float(r["lat"]))
         x, y = round(x-WEST), round(TOP-y)
         assert 0 <= x <= WIDTH and 0 <= y <= HEIGHT, r["name"]+" is outside the window"

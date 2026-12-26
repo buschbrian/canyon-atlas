@@ -175,8 +175,9 @@ edit(APP, "['TRAILHEAD','Trailheads']].map(", "['TRAILHEAD','Trailheads']].filte
 edit(APP, "['PICNIC SITE','table','Picnics']].map(", "['PICNIC SITE','table','Picnics']].filter(([k])=>k!=='PICNIC SITE'||D.places.some(p=>p[1]===k)).map(")
 edit(APP, "'Canyon trails'", "'Trails'")
 
-# Trails, roads and names can all come from OpenStreetMap here, so its credit stays on in every view.
+# Trails, roads and names can all come from OpenStreetMap here, so its credit stays on in every view and in a flyover.
 edit(APP, "visible.osm||(era==='relief'&&visible.roads&&tab!=='Weather')?link('osm')+' · ODbL':''", "link('osm')+' · ODbL'")
+edit("public/style.css", ".flying #attribution,", "")
 
 # Page header, footer and notices.
 PAGE, name = "public/index.html", html.escape(TITLE)
@@ -227,7 +228,7 @@ edit("tools/forest.py", "src.crs.to_epsg() == 26912 and src.res == (STEP, STEP)"
 edit("tools/outdoors.py", "WEST, TOP = 431000, 4510000", f"WEST, TOP = {WEST}, {TOP}")
 edit("tools/outdoors.py", "import argparse\n", "import argparse\nimport csv\n")
 edit("tools/outdoors.py", re.compile(r"# USGS Geographic Names.*?\nNAMES = \[.*?\]\n", re.S),
-     '# Labels from work/names.csv, in meters from the northwest corner.\nNAMES = [(r["name"], r["kind"], int(r["x"]), int(r["y"])) for r in csv.DictReader(open("work/names.csv"))] if Path("work/names.csv").exists() else []\n')
+     '# Labels from work/names.csv, in meters from the northwest corner.\nNAMES = [(r["name"].translate(dict.fromkeys(map(ord, \'<>"\'))), r["kind"], int(r["x"]), int(r["y"])) for r in csv.DictReader(open("work/names.csv"))] if Path("work/names.csv").exists() else []\n')
 edit("tools/outdoors.py", re.compile(r"def elevation\(folder\):.*?return total, high\n", re.S), '''def elevation(folder):
     """The prepared grid. Peak heights then come from its cells, not from the highest meter."""
     with rasterio.open(folder/"dem5.tif") as src:

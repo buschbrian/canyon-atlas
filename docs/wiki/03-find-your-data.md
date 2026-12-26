@@ -89,7 +89,7 @@ curl -sG 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01
   -d outSR=4326 -d f=geojson -o work/trails.geojson
 ```
 
-For another source, export GeoJSON in longitude and latitude (EPSG 4326) as `work/trails.geojson`. For a GPX file, this does it and makes an ID from each track's name:
+For another source, export GeoJSON in longitude and latitude (EPSG 4326) as `work/trails.geojson`. For a GPX file, this does it and makes an ID from each track's name. Every track needs a name first:
 
 ```sh
 ogr2ogr -t_srs EPSG:4326 -dialect SQLite -sql "SELECT geometry, replace(name, ' ', '-') AS trail_no, name AS trail_name FROM tracks" work/trails.geojson your-file.gpx

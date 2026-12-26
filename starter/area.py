@@ -3,6 +3,7 @@
 Starter script from the atlas wiki, in docs/wiki/.
 """
 from pathlib import Path
+import html
 import json
 import re
 import sys
@@ -43,7 +44,19 @@ def shapes(found):
 
 def plain(text):
     """A name from a public map or someone's file, on one line and without the characters that could add code to a web page."""
-    return " ".join(re.sub('[<>"]', "", str(text)).split())
+    return " ".join(re.sub(r'[<>"\\]', "", html.unescape(str(text))).split())
+
+
+def trail_lines(path):
+    """The lines in a trail file, each with an ID and a name. Anything that would break a later step stops here with a plain message."""
+    try:
+        rows = [f for f in json.loads(path.read_text())["features"] if f.get("geometry") and "Line" in f["geometry"]["type"] and not sh.geometry.shape(f["geometry"]).is_empty]
+    except Exception as error:
+        sys.exit(f"{path} can't be read as GeoJSON ({error}). Export it again in longitude and latitude, EPSG 4326")
+    bare = sum(any(str((f.get("properties") or {}).get(k) or "").strip() == "" for k in (TRAIL_ID, TRAIL_NAME)) for f in rows)
+    if bare:
+        sys.exit(f"{bare} lines in {path} have no {TRAIL_ID} or no {TRAIL_NAME}. Set TRAIL_ID and TRAIL_NAME in starter/area.py to the fields in your file, and give every line an ID and a name")
+    return rows
 
 
 def window(found):

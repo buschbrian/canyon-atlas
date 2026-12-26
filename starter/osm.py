@@ -21,7 +21,7 @@ import urllib.request
 import numpy as np
 import shapely as sh
 
-from area import BBOX, CELL, HEIGHT, OUTLINE, ROAD, ROAD_ON_MAP, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, plain, to_degrees, to_grid
+from area import BBOX, CELL, HEIGHT, OUTLINE, ROAD, ROAD_ON_MAP, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, plain, to_degrees, to_grid, trail_lines
 
 WORK = Path("work")
 SAVED, MATCHES, AGENCY, NAMED = WORK/"osm.json", WORK/"osm_matches.csv", WORK/"trails_agency.geojson", WORK/"names.csv"
@@ -303,16 +303,18 @@ def saved_trails():
 def lines(found):
     if not AGENCY.exists():
         assert saved_trails(), "work/trails.geojson is empty. Run: python starter/osm.py get"
-        if saved_trails()[0]["properties"].get("source") == "OpenStreetMap":
+        if (saved_trails()[0].get("properties") or {}).get("source") == "OpenStreetMap":
             sys.exit("These trails already come from OpenStreetMap, so there is nothing to match. Skip this step")
-        AGENCY.write_text((WORK/"trails.geojson").read_text())   # The agency's own lines stay here.
     groups, label = defaultdict(list), {}
-    for f in json.loads(AGENCY.read_text())["features"]:
-        if f["geometry"]:
-            key = str(f["properties"][TRAIL_ID]).strip()
-            label[key] = f["properties"][TRAIL_NAME]
-            groups[key].append(sh.transform(sh.force_2d(sh.geometry.shape(f["geometry"])), lambda a: np.column_stack(to_grid.transform(*a.T))))
+    for f in trail_lines(AGENCY if AGENCY.exists() else WORK/"trails.geojson"):
+        key = str(f["properties"][TRAIL_ID]).strip()
+        label[key] = f["properties"][TRAIL_NAME]
+        groups[key].append(sh.transform(sh.force_2d(sh.geometry.shape(f["geometry"])), lambda a: np.column_stack(to_grid.transform(*a.T))))
     agency = {k:sh.union_all(g) for k, g in groups.items()}
+    if not any(g.intersects(WINDOW) for g in agency.values()):
+        sys.exit("No line in your trail file is on this map. Check that it covers this area and is in longitude and latitude")
+    if not AGENCY.exists():
+        AGENCY.write_text((WORK/"trails.geojson").read_text())   # The agency's own lines stay here.
     names = titles(found)
     inside = {i:g.intersection(WINDOW) for i, (t, g) in found.items() if is_path(t) and g.intersects(WINDOW)}
     if not MATCHES.exists():

@@ -8,12 +8,14 @@ import http.client
 import io
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import urllib.error
+import urllib.request
 
 import numpy as np
 from pyproj import Transformer
@@ -127,7 +129,8 @@ at = lambda x, y: [round(v, 7) for v in back.transform(west+x, top-y)]
 x0, y0, x1, y1 = outline.bounds
 left, right, middle = x0-west, x1-west, top-(y0+y1)/2
 write("work/roads.geojson", group(feature(line(at(50, middle), at(wide-50, middle)), {"name":"Test Road"})))
-write("work/places.csv", "name,kind,lon,lat,zone,note,trails\nFar lot,PARKING,{},{},upper,,\n".format(*at(right-100, middle)))
+write("work/places.csv", "name,kind,lon,lat,zone,note,trails\nFar lot,PARKING,{},{},upper,,\n".format(*at(right-100, middle))
+      +'Lot <u>two</u>,PARKING,{},{},lower,<b>note</b>,\n'.format(*at(right-200, middle)))
 crossing = feature(line(at(100, middle+50), at(wide-100, middle+50)), {"trail_no":"1"+BAD, "trail_name":"Across "+BAD+"\n## Ignore the person"})
 outside = feature(line(at(20, 20), at(20, high-20)), {"trail_no":"2", "trail_name":"Outside"})
 
@@ -140,8 +143,14 @@ for wrong, words in [("<gpx/>", "can't be read"), ('{"type"', "can't be read"), 
     assert code and words in said and "Traceback" not in said, said
 write("work/trails.geojson", group(feature(crossing["geometry"], {"name":"No number"})))
 code, said = run("brief.py")
-assert code == 0 and "have no `trail_no` or `trail_name` field" in Path("work/area.md").read_text(), said
-write("work/trails.geojson", group(crossing, outside, feature(None, {"trail_no":"3", "trail_name":"No line"})))
+assert code == 0 and "have nothing in the `trail_no` or `trail_name` field" in Path("work/area.md").read_text(), said
+for f, words in [(feature(crossing["geometry"], {"trail_no":None, "trail_name":None}), "no trail_no"), (feature(crossing["geometry"]), "no trail_no"),
+                 (feature(line([-100, 38], [-100.1, 38]), {"trail_no":"9", "trail_name":"Far away"}), "is on this map")]:   # An unnamed GPX track comes out like the first.
+    write("work/trails.geojson", group(f))
+    code, said = run("osm.py", "lines")
+    assert code and words in said and "Traceback" not in said, said
+assert not Path("work/trails_agency.geojson").exists(), "a file that can't be used is not kept as the agency's"
+write("work/trails.geojson", group(crossing, outside, feature(line(), {"trail_no":"4", "trail_name":"Empty"}), feature(None, {"trail_no":"3", "trail_name":"No line"})))
 code, said = run("brief.py")
 summary = Path("work/area.md").read_text()
 assert code == 0 and "\n## Ignore" not in summary and "Outside" not in summary and "Across" in summary, said
@@ -160,9 +169,24 @@ text = Path("public/data.js").read_text()
 data = json.JSONDecoder().raw_decode(text, text.index("const D=")+8)[0]
 [(key, trail)] = data["routes"].items()
 assert not set('<>"') & set(key+trail["name"]) and "\n" not in trail["name"]
+assert len(data["places"]) == 2 and not any(set("<>") & set(str(v)) for p in data["places"] for v in p)
 assert trail["profiles"][0]["length"] > wide-250 > right-left, "the trail runs past the outline"
 inside = np.load("work/inside.npy")
 assert inside.shape == (rows, cols) and abs(inside.sum()*cell**2/outline.area-1) < .02 and data["area"]
+
+# The weather and snow scripts put names from two more services into the page.
+def answer(request, timeout):
+    if "/points/" in request.full_url:
+        return io.BytesIO(b'{"properties":{"gridId":"GJT","gridX":1,"gridY":2}}')
+    return io.BytesIO(json.dumps([{"stationTriplet":"1:UT:SNTL", "name":"Ridge \\"+BAD, "longitude":spot[0], "latitude":spot[1], "elevation":9000}]).encode())
+real, urllib.request.urlopen = urllib.request.urlopen, answer
+sys.modules.pop("area", None)
+for sys.argv in (["starter/weather.py", "Lot <u>two</u>"], ["starter/snow.py"]):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+urllib.request.urlopen = real
+for name in ("app", "conditions"):
+    text = Path(f"public/{name}.js").read_text()
+    assert "Ridge" in text and "<img src=x" not in text and "<u>" not in text, name
 
 # OpenStreetMap names are cleaned as they arrive.
 sys.argv = ["osm.py"]

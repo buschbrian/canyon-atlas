@@ -74,7 +74,7 @@ def write():
 
     lands = defaultdict(list)
     for p, g in shapes("lands.geojson"):
-        lands[p["Unit_Nm"], p["Mang_Name"], p["Des_Tp"], p["FeatClass"]].append(g)
+        lands[tuple(p.get(k) or "" for k in ("Unit_Nm", "Mang_Name", "Des_Tp", "FeatClass"))].append(g)
     rows = sorted(((sh.union_all(g).area, *k) for k, g in lands.items()), reverse=True)
     share = lambda a: f"{100*a/HERE.area:.0f}%" if a > .01*HERE.area else "under 1%"
     out += ["## Who manages the land", ""]
@@ -120,13 +120,13 @@ def write():
     out += table(["Road", "Number", "Inside the area"], [(n, "; ".join(sorted(numbers[n])) or "", miles(m)) for n, m in roads])
 
     listed_trails = [(p, g) for p, g in shapes("trails.geojson") if p.get("source") != "OpenStreetMap"]
-    agency = [(f"{p[TRAIL_NAME]} ({p[TRAIL_ID]})", g) for p, g in listed_trails if TRAIL_NAME in p and TRAIL_ID in p]
+    agency = [(f"{p[TRAIL_NAME]} ({p[TRAIL_ID]})", g) for p, g in listed_trails if p.get(TRAIL_NAME) and p.get(TRAIL_ID)]
     names = osm.titles(found)
     mapped, many, total = longest(((names[i], found[i][1]) for i in names if i in found), 15)
     blank = sum(g.length for i, (t, g) in found.items() if osm.is_path(t) and i not in names)
     out += ["## Trails", ""]
     if len(agency) < len(listed_trails):
-        out += [f"**{len(listed_trails)-len(agency)} lines in `work/trails.geojson` have no `{TRAIL_ID}` or `{TRAIL_NAME}` field.** The fields in the file are: {', '.join(sorted({k for p, _ in listed_trails for k in p})) or 'none'}. Set `TRAIL_ID` and `TRAIL_NAME` in `starter/area.py`, or give those lines a number and a name. Then run `starter/brief.py` again. Later steps stop without them.", ""]
+        out += [f"**{len(listed_trails)-len(agency)} lines in `work/trails.geojson` have nothing in the `{TRAIL_ID}` or `{TRAIL_NAME}` field.** The fields in the file are: {', '.join(sorted({k for p, _ in listed_trails for k in p})) or 'none'}. Set `TRAIL_ID` and `TRAIL_NAME` in `starter/area.py`, or give those lines a number and a name. Then run `starter/brief.py` again. Later steps stop without them.", ""]
     if agency:
         top, n, m = longest(agency, 25)
         out += [f"**From the Forest Service, or your own trail file:** {n} trail{'s'*(n != 1)}, {miles(m)}."+(" The longest 25:" if n > 25 else ""), "", *table(["Trail (number)", "Inside the area"], [(a, miles(b)) for a, b in top])]

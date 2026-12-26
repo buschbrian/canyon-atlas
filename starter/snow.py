@@ -12,7 +12,7 @@ import urllib.request
 
 import shapely as sh
 
-from area import HEIGHT, TOP, WEST, WIDTH, to_grid
+from area import HEIGHT, TOP, WEST, WIDTH, plain, to_grid
 
 APP, FEEDS, HOST = Path("public/app.js"), Path("public/conditions.js"), Path("public/staticwebapp.config.json")
 if 'data-nav="Weather"' not in Path("public/index.html").read_text():
@@ -37,7 +37,7 @@ if not picked:
 rows = []
 for away, s in picked:
     note = "In this area" if away == 0 else f"{away/1609.344:.0f} miles outside this map"
-    rows.append({"id":s["stationTriplet"], "name":s["name"], "feet":round(s["elevation"]), "note":note})
+    rows.append({"id":plain(s["stationTriplet"]), "name":plain(s["name"]), "feet":round(s["elevation"]), "note":note})
     print(f"{s['stationTriplet']}: {s['name']}, {s['elevation']:.0f} ft, {note.lower()}")
 
 app, feeds, host = (p.read_text() for p in (APP, FEEDS, HOST))

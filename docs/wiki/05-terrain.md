@@ -97,7 +97,7 @@ You don't need this section to continue.
 | Part | Value |
 |---|---|
 | Mesh | One height for every five pixels, 801 × 401 on a 20 × 10 km map, stored as text inside `public/data.js`. Millcreek's are whole meters. New maps use tenths of a meter, so flat ground has no steps |
-| Vertical stretch | 1.45 times, so hills look steeper than they are. Where the highest and lowest points are less than about 275 m apart, the script uses more, up to 8 times, or about 13 on the largest maps |
+| Vertical stretch | 1.45 times, so hills look steeper than they are. Where the highest and lowest points are less than about 275 m apart, the script uses more, up to 8 times, or about 18 on the largest maps |
 | Picture on the surface | `public/relief.jpg`, 4,000 × 2,000 pixels on a 20 × 10 km map and never more than 9 million |
 | Middle height | 2,050 m in Millcreek. The script uses the middle of your range |
 
