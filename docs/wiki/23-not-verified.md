@@ -8,6 +8,10 @@ What we did not test, or could not confirm. If you try one of these, add what yo
 |---|---|---|
 | A second LiDAR ride | Nobody has adapted the `canyon` tools to another road. More fixed values may turn up | [9](09-lidar-road-ride.md) |
 | LiDAR trees elsewhere | The scan was not run for a second area | [7](07-forest.md) |
+| Areas across a map zone line | The scripts use the zone at the middle of the area. We did not build a map that crosses a line | [2](02-choose-your-area.md) |
+| Large maps on a phone | We used a laptop at phone size, not a phone. A large map is a bigger download | 2 |
+| Drawing with a keyboard | The buttons, search, files and Save work with a keyboard. Placing corners needs a mouse or a finger. Open a GeoJSON file instead | 2 |
+| Drawing in Alaska, Hawaii and Puerto Rico | The drawing page accepts them. We did not download data for one | 2 |
 | Ground well below sea level | The scripts accept ground down to 100 m below. We tried 0.2 m below in Florida, and a made-up surface down to 20 m below | [5](05-terrain.md) |
 | Fall color in Florida | The date on the test map comes from travel and news guides, not from anyone there | [7](07-forest.md) |
 | Tree mixes outside Utah | They come from the names of forest types. No forester has looked at them | [27](27-other-states.md) |

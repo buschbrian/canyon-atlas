@@ -9,6 +9,7 @@ Every Millcreek-specific value we found, and how to change it. Search for the te
 | Value | Where | How to swap |
 |---|---|---|
 | Northwest corner `431000`, `4510000` | `public/conditions.js`, `tools/forest.py`, `tools/outdoors.py` | Done by the starter script |
+| Size `20000`, `10000` and cell `5` | `Area` in `public/data.js`, `WIDTH, HEIGHT, CELL` in `tools/forest.py` and `tools/outdoors.py` | Done by the starter scripts, from the area you drew |
 | The same corner | `tools/canyon.py`, `tools/trails.py` | By hand, for the LiDAR ride only |
 | EPSG `26912` | `public/conditions.js`, `tools/forest.py` in `landfire()` | Done by the starter script |
 | EPSG `26912` | `tools/forest.py` in `window()`, `tools/canyon.py`, `tools/detail.py` | By hand, for LiDAR only |

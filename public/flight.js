@@ -44,7 +44,7 @@ function ribbon(line){
  const p=[],index=[],wide=3.2
  line.forEach((q,i)=>{
   const a=line[Math.max(0,i-1)],b=line[Math.min(line.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1
-  for(const s of [-1,1]){const x=q[0]-s*dy/l*wide,y=q[1]+s*dx/l*wide;p.push(x-10000,5000-y,(elev(x,y)-2050)*1.45+3)}
+  for(const s of [-1,1]){const x=q[0]-s*dy/l*wide,y=q[1]+s*dx/l*wide;p.push(x-WIDE/2,HIGH/2-y,(elev(x,y)-2050)*1.45+3)}
   if(i)index.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i)
  })
  const g=new THREE.BufferGeometry()
@@ -62,28 +62,28 @@ Flight.aim=()=>{
  const turn=Math.atan2(Math.sin(heading-Flight.heading),Math.cos(heading-Flight.heading))
  Flight.heading+=turn*(Flight.playing?.03:.2)
  heading=Flight.heading+Flight.yaw
- const reach=430*Flight.back,x=clamp(here[0]-Math.sin(heading)*reach,20,19980),y=clamp(here[1]+Math.cos(heading)*reach,20,9980)
+ const reach=430*Flight.back,x=clamp(here[0]-Math.sin(heading)*reach,20,WIDE-20),y=clamp(here[1]+Math.cos(heading)*reach,20,HIGH-20)
  // Stay above everything between the camera and the trail.
  let ground=0
  for(let t=0;t<=1;t+=.125)ground=Math.max(ground,elev(x+(here[0]-x)*t,y+(here[1]-y)*t)-(t*90))
- const up=v=>(v-2050)*flightRise,want=[x-10000,5000-y,up(ground)+190*Flight.high*Math.sqrt(Flight.back)]
+ const up=v=>(v-2050)*flightRise,want=[x-WIDE/2,HIGH/2-y,up(ground)+190*Flight.high*Math.sqrt(Flight.back)]
  Flight.eye=Flight.eye?Flight.eye.map((v,i)=>v+(want[i]-v)*(Flight.playing?.06:.35)):want
  const c=Flight.camera
  c.aspect=w/h;c.position.set(...Flight.eye);c.up.set(0,0,1)
- c.lookAt(here[0]+Math.sin(heading)*170-10000,5000-here[1]+Math.cos(heading)*170,up(elev(here[0],here[1]))+20)
+ c.lookAt(here[0]+Math.sin(heading)*170-WIDE/2,HIGH/2-here[1]+Math.cos(heading)*170,up(elev(here[0],here[1]))+20)
  c.updateProjectionMatrix();c.updateMatrixWorld()
  if(!Flight.playing&&want.some((v,i)=>Math.abs(v-Flight.eye[i])>1))redraw()
 }
 Flight.plant=()=>{
- const [ex,ey]=Flight.eye,x=ex+10000,y=5000-ey,s=Math.sin(Flight.heading+Flight.yaw),c=-Math.cos(Flight.heading+Flight.yaw),share=new Map(),limit=small()?.4:1
- for(let j=0;j<20;j++)for(let i=0;i<40;i++){
-  const dx=i*512+256-x,dy=j*512+256-y,d=Math.hypot(dx,dy),along=dx*s+dy*c
-  if(along<-420||d>5200||Math.abs(dx*c-dy*s)>420+Math.max(0,along)*1.25)continue
-  share.set(j*40+i,(d<900?1:d<1500?.6:d<2400?.28:d<3600?.12:.05)*limit)
+ const [ex,ey]=Flight.eye,x=ex+WIDE/2,y=HIGH/2-ey,s=Math.sin(Flight.heading+Flight.yaw),c=-Math.cos(Flight.heading+Flight.yaw),share=new Map(),limit=small()?.4:1,more=Math.max(1,SPARSE),edge=420*more
+ for(let j=0;j<Forest.rows;j++)for(let i=0;i<Forest.cols;i++){
+  const dx=(i+.5)*CHUNK-x,dy=(j+.5)*CHUNK-y,d=Math.hypot(dx,dy)-360*(more-1),along=dx*s+dy*c
+  if(along<-edge||d>5200||Math.abs(dx*c-dy*s)>edge+Math.max(0,along)*1.25)continue
+  share.set(j*Forest.cols+i,Math.min(1,(d<900?1:d<1500?.6:d<2400?.28:d<3600?.12:.05)*THIN)*limit)
  }
  const near=[...share.keys()].sort((a,b)=>share.get(b)-share.get(a)||a-b)
  plant(near,1,v=>share.get(v))
- Forest.uniforms.grow.value=small()?1.35:1.12;Forest.uniforms.tall.value=1
+ Forest.uniforms.grow.value=(small()?1.35:1.12)*BULK;Forest.uniforms.tall.value=1
  Forest.uniforms.fogColor.value.set('#dce7e8');Forest.uniforms.fogRange.value.set(2600,12500)
 }
 function loop(now=0){
@@ -124,13 +124,13 @@ function flightLabels(){
  for(const [name,kind,x,y,ft] of O.places){
   if(kind!=='peak'&&kind!=='lake'&&kind!=='pass')continue
   const top=(elev(x,y)-2050)*flightRise+(kind==='peak'?25:12)
-  v.set(x-10000,5000-y,top)
+  v.set(x-WIDE/2,HIGH/2-y,top)
   const d=v.distanceTo(Flight.camera.position)
   if(d>9000)continue
   let clear=true
   for(let t=.08;t<.95&&clear;t+=.045){
    const px=Flight.eye[0]+(v.x-Flight.eye[0])*t,py=Flight.eye[1]+(v.y-Flight.eye[1])*t,pz=Flight.eye[2]+(top-Flight.eye[2])*t
-   clear=(elev(px+10000,5000-py)-2050)*flightRise<pz+15
+   clear=(elev(px+WIDE/2,HIGH/2-py)-2050)*flightRise<pz+15
   }
   v.project(Flight.camera)
   if(!clear||v.z>1||Math.abs(v.x)>.95||Math.abs(v.y)>.9)continue
@@ -172,9 +172,9 @@ function locateMe(){
  $('locateMe').setAttribute('aria-pressed','true')
  Here.watch=navigator.geolocation.watchPosition(p=>{
   const [x,y]=fromLatLon(p.coords.latitude,p.coords.longitude)
-  if(x<0||y<0||x>20000||y>10000){if(first)say('You are outside this map. Your position stays on this device.');first=false;Here.at=null;redraw();return}
+  if(x<0||y<0||x>WIDE||y>HIGH){if(first)say('You are outside this map. Your position stays on this device.');first=false;Here.at=null;redraw();return}
   Here.at=[x,y,p.coords.accuracy]
-  if(first&&!Flight.on){x0=x;y0=y-(tilt?1.133*(elev(x,y)-2050):0);angle=0;zoom=Math.max(zoom,6);paint()}
+  if(first&&!Flight.on){x0=x;y0=y-(tilt?1.133*(elev(x,y)-2050):0);angle=0;zoom=Math.max(zoom,6*FAR);paint()}
   first=false;redraw()
  },e=>{say(e.code===1?'Location is turned off for this site.':'No position yet. Try again in the open.');if(e.code===1){navigator.geolocation.clearWatch(Here.watch);Here.watch=null;Here.at=null;$('locateMe').setAttribute('aria-pressed','false');redraw()}},{enableHighAccuracy:true,maximumAge:10000,timeout:25000})
 }

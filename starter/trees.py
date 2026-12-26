@@ -15,9 +15,11 @@ import urllib.request
 import numpy as np
 import rasterio
 
-from area import BBOX, EPSG, REGION, TOP, WEST
+from area import BBOX, CELL, EPSG, HEIGHT, REGION, TOP, WEST, WIDTH
 
-MAPS, TABLE, SEASONS = Path(".lidar/landfire"), Path("work/tree_groups.csv"), Path("work/seasons.json")
+MAPS, TABLE, SEASONS, INSIDE = Path(".lidar/landfire"), Path("work/tree_groups.csv"), Path("work/seasons.json"), Path("work/inside.npy")
+STEP = 5*CELL   # One cell of the LANDFIRE grids, which reach four cells past the window on every side.
+COLS, ROWS = WIDTH//STEP, HEIGHT//STEP
 GROUPS = ["conifer", "spruce", "aspen", "maple", "oak", "small", "leafy"]   # Same order as in tools/forest.py.
 LARCH, LIVE = "larch", "broadleaf evergreen"
 EAST = BBOX[0] > -97 and REGION == "CONUS"
@@ -218,15 +220,18 @@ def load():
     MAPS.mkdir(parents=True, exist_ok=True)
     TABLE.parent.mkdir(exist_ok=True)
     for layer in ("EVT", "CC", "CH", "EVC"):
-        query = {"bbox":f"{WEST-100},{TOP-10100},{WEST+20100},{TOP+100}", "bboxSR":EPSG, "imageSR":EPSG, "size":"808,408", "format":"tiff",
+        query = {"bbox":f"{WEST-4*STEP},{TOP-HEIGHT-4*STEP},{WEST+WIDTH+4*STEP},{TOP+4*STEP}", "bboxSR":EPSG, "imageSR":EPSG, "size":f"{COLS+8},{ROWS+8}", "format":"tiff",
                  "pixelType":"S16", "interpolation":"RSP_NearestNeighbor", "f":"image"}
         download(f"https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2024/LF2024_{layer}_{REGION}/ImageServer/exportImage?"+urllib.parse.urlencode(query), MAPS/(layer+".tif"))
     download("https://landfire.gov/sites/default/files/CSV/2024/LF2024_EVT.csv", MAPS/"LF2024_EVT.csv")
     names = {int(r["VALUE"]):r for r in csv.DictReader(open(MAPS/"LF2024_EVT.csv", encoding="utf-8-sig"))}
     with rasterio.open(MAPS/"EVT.tif") as src:
-        assert src.crs.to_epsg() == EPSG and (src.bounds.left, src.bounds.top) == (WEST-100, TOP+100), "Delete .lidar/landfire and run this again. It holds another area"
-        codes, n = np.unique(src.read(1)[4:404, 4:804], return_counts=True)
-    share = {int(c):100*k/320000 for c, k in sorted(zip(codes, n), key=lambda p: -p[1])}
+        assert src.crs.to_epsg() == EPSG and (src.bounds.left, src.bounds.top) == (WEST-4*STEP, TOP+4*STEP) and src.shape == (ROWS+8, COLS+8), "Delete .lidar/landfire and run this again. It holds another area"
+        types = src.read(1)[4:-4, 4:-4]
+    if INSIDE.exists():   # Only the area someone drew.
+        types = types[np.load(INSIDE)[2::5, 2::5]]
+    codes, n = np.unique(types, return_counts=True)
+    share = {int(c):100*k/types.size for c, k in sorted(zip(codes, n), key=lambda p: -p[1])}
     table, looks = suggest(share, names)
     if TABLE.exists():
         print("Using", TABLE, "with your edits. Delete it to start over.")

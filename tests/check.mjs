@@ -394,4 +394,5 @@ const flight = read('flight.js'), offline = eval(flight.match(/const offlineFile
 for (const file of offline) assert(file==='./'||names.includes(file),file)
 for (const [,file] of read('index.html').matchAll(/<script[^>]+src="([^"]+)"/g)) assert(offline.includes(file),file+' missing offline')
 assert(!/watchPosition[^]*?(fetch|localStorage)[^]*?function placeHere/.test(flight))
+await import('./drawing_page.mjs')
 console.log('Planning tools passed: '+trees.toLocaleString('en-US')+' trees ('+measured.toLocaleString('en-US')+' measured), '+O.joins.length+' trail joins, '+offered+' suggested routes, sun, snow, avalanche and coordinates.')

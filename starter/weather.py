@@ -11,7 +11,7 @@ import re
 import sys
 import urllib.request
 
-from area import TOP, WEST, to_grid, to_degrees
+from area import TOP, WEST, plain, to_grid, to_degrees
 
 APP, PAGE, HOST = Path("public/app.js"), Path("public/index.html"), Path("public/staticwebapp.config.json")
 SERVICE = "https://api.weather.gov"
@@ -29,7 +29,7 @@ for name, _, label in names:
     request = urllib.request.Request(f"{SERVICE}/points/{lat:.4f},{lon:.4f}", headers={"User-Agent":"atlas-builder"})
     grid = json.load(urllib.request.urlopen(request, timeout=30))["properties"]
     x, y = to_grid.transform(lon, lat)
-    point = {"name":name, "label":label or name, "grid":f"{grid['gridId']}/{grid['gridX']},{grid['gridY']}", "lat":round(lat, 4), "lon":round(lon, 4),
+    point = {"name":plain(name), "label":plain(label or name), "grid":f"{grid['gridId']}/{grid['gridX']},{grid['gridY']}", "lat":round(lat, 4), "lon":round(lon, 4),
              "x":round(x-WEST), "y":round(TOP-y)}
     points.append(" "+json.dumps(point, ensure_ascii=False))
     print(f"{name}: forecast office {grid['gridId']}, grid {grid['gridX']},{grid['gridY']}")

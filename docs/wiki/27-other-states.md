@@ -14,10 +14,11 @@
 | **When leaves turn and snow falls** | `starter/seasons.py`, page 7 |
 | **Who publishes trails.** 7 of the 16 places we checked have no Forest Service trails | `starter/osm.py`, [page 3](03-find-your-data.md) |
 | **Which end of the road is the entrance** | `ENTRANCE` in `starter/area.py`, [page 2](02-choose-your-area.md) |
-| **Map zone, time zone and sun** | `EPSG` and `TIMEZONE` in `starter/area.py` |
+| **Map zone and position** | The outline from `starter/draw.py`, page 2 |
+| **Time zone and sun** | `TIMEZONE` in `starter/area.py` |
 | **Forecast office** | `starter/weather.py`, [page 11](11-live-feeds.md) |
 | **Flat ground.** Small rises don't show, and slope angle means little | `starter/new_area.py` stretches heights and takes the slope layer out, [page 5](05-terrain.md) |
-| **Elevation** | One-meter tiles in most places. Alaska uses 5 m, [page 3](03-find-your-data.md) |
+| **Elevation** | `starter/gather.py`. One-meter surveys where they exist, over the 10 m map of the whole country, [page 3](03-find-your-data.md) |
 | **The word "canyon"** | `new_area.py` takes it out of the page |
 
 ## By region
@@ -26,7 +27,7 @@
 
 **Southeast and Ozarks.** Mostly oak and hickory, which turn late and brown. Snow is rare or absent, and the script leaves it out by itself. If your area is steep, take the avalanche text out yourself ([page 8](08-route-planner.md)).
 
-**Florida and the Gulf Coast.** [Try the Ocala map](https://buschbrian.github.io/canyon-atlas/ocala/) in Florida. The ground is nearly flat, so heights are stretched up to 8 times. Lakes and springs matter more than peaks, and they get labels. Most trees are pine and live oak, which stay green. NASA's leaf record doesn't work here, so you have to give the script a fall date ([page 7](07-forest.md#seasons-optional)). Palms are drawn as other trees.
+**Florida and the Gulf Coast.** [Try the Ocala map](https://buschbrian.github.io/canyon-atlas/ocala/) in Florida. The ground is nearly flat, so heights are stretched 7.4 times. Lakes and springs matter more than peaks, and they get labels. Most trees are pine and live oak, which stay green. NASA's leaf record doesn't work here, so you have to give the script a fall date ([page 7](07-forest.md#seasons-optional)). Palms are drawn as other trees.
 
 **Northern Rockies and Northwest.** [Try the Big Snowies map](https://buschbrian.github.io/canyon-atlas/snowies/) in Montana. Larch turns gold among the evergreens in October. LANDFIRE doesn't say how much larch a stand holds, so the script assumes 15 percent in mixed conifer forest in the eastern Cascades and northern Rockies. Ask a forester, and correct it in `work/tree_groups.csv`.
 
@@ -71,8 +72,7 @@ For the last six we took elevation from the USGS 3D Elevation Program's combined
 
 - **Which trails are open.** No script can tell you.
 - **Whether the forest looks right.** The mixes come from the names of forest types.
-- **Long canyons that run north to south.** The window is 20 km wide and 10 km tall. It can't be turned.
-- **Places on the line between two map zones.** Pick one zone and keep the whole window in it.
+- **Places on the line between two map zones.** The script picks the zone at the middle of your area. We have not tried an area that crosses a line.
 - **Desert plants, palms and mangroves.** They have no shape of their own.
 - **Lowland snow.** The snow edge is a height. Where snow depends more on lakes or storms than on height, it can only be rough.
 

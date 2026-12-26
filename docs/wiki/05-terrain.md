@@ -4,7 +4,9 @@
 
 Read [Pitfalls](20-pitfalls.md) first. At the end of this page you will have `work/dem5.tif` and a copy of the code that knows where your map is.
 
-## Step 1. Build the 5 m grid (required)
+## Step 1. Build the elevation grid (required)
+
+**Did you run `starter/gather.py` on [page 3](03-find-your-data.md)?** Then `work/dem5.tif` is ready. Look at it in QGIS with a hillshade and go to step 3. The rest of this step is for people who want to choose the surveys themselves.
 
 This reads only the part you need from the USGS, averages it to 5 m and saves one file. Change the EPSG code, the four `-te` numbers and the tile links:
 
@@ -19,7 +21,7 @@ gdalwarp -t_srs EPSG:26912 -te 431000 4500000 451000 4510000 -tr 5 5 -r average 
   work/dem5.tif
 ```
 
-- `-te` is `WEST`, `TOP - 10000`, `WEST + 20000`, `TOP`.
+- `-te` is `WEST`, `TOP - 10000`, `WEST + 20000`, `TOP`. If you drew your area, run `python starter/area.py` and use its corner, size and cell. `-tr` takes the cell twice.
 - Take the links from the search on [page 3](03-find-your-data.md) and put `/vsicurl/` in front of each one.
 - This example uses one survey and leaves about 31 percent of the window empty, because that survey does not cover all of it. List every survey you need, as many lines as it takes.
 - **When surveys overlap, list the one you trust most last.** The last file wins.
@@ -32,7 +34,7 @@ gdalwarp -t_srs EPSG:26912 -te 431000 4500000 451000 4510000 -tr 5 5 -r average 
 gdalinfo -stats work/dem5.tif | grep -E 'Size|Origin|MINIMUM|MAXIMUM|VALID_PERCENT'
 ```
 
-You want a size of `4000, 2000`, an origin equal to your corner, a minimum and maximum that make sense, and 100 percent valid.
+You want a size of `4000, 2000`, or the pixels that `starter/area.py` prints, an origin equal to your corner, a minimum and maximum that make sense, and 100 percent valid.
 
 If ground is missing, add another survey to the list in step 1, **above** the ones you trust more. If the one-meter tiles are used up, use the OPR tiles from [page 3](03-find-your-data.md). They take the same command. The Huntsville test began 51 percent valid and reached 100 percent with three older surveys. Where surveys overlap, compare heights before you join them. Ours agreed within about 0.2 m at the median. For small holes that remain, such as water, fill them:
 
@@ -52,7 +54,7 @@ Open `starter/area.py`. You set the first two rows on page 2. Fill in the rest:
 
 | Setting | Meaning |
 |---|---|
-| `WEST`, `TOP`, `EPSG` | Your window from [page 2](02-choose-your-area.md) |
+| `WEST`, `TOP`, `EPSG` | Leave them if you drew your area. Otherwise, your corner from [page 2](02-choose-your-area.md) |
 | `ENTRANCE` | The end of the road where visitors arrive |
 | `TIMEZONE` | An [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), such as `America/Los_Angeles` |
 | `CLOCK` | The label after a time on the page, such as `PT` |
@@ -82,6 +84,7 @@ It ends with a line such as `14 files changed` and a list of lines that still ho
 - Replaces the page title, header, footer and Sources page with your names
 - Stretches heights more where the ground is nearly flat, so small rises show
 - Takes out the slope layer choice and the avalanche text if almost nothing is as steep as 25 degrees
+- Takes out the slope layer on large maps with cells over 10 m, which can't measure steep slopes, and says so in the route planner
 
 **It deletes Millcreek data files from your copy.** Run it only in your own copy. The originals stay in Git history.
 
@@ -93,9 +96,9 @@ You don't need this section to continue.
 
 | Part | Value |
 |---|---|
-| Mesh | 801 × 401 heights, stored as text inside `public/data.js`. Millcreek's are whole meters. New maps use tenths of a meter, so flat ground has no steps |
-| Vertical stretch | 1.45 times, so hills look steeper than they are. Where the highest and lowest points are less than about 275 m apart, the script uses more, up to 8 times |
-| Picture on the surface | `public/relief.jpg`, 4,000 × 2,000 pixels |
+| Mesh | One height for every five pixels, 801 × 401 on a 20 × 10 km map, stored as text inside `public/data.js`. Millcreek's are whole meters. New maps use tenths of a meter, so flat ground has no steps |
+| Vertical stretch | 1.45 times, so hills look steeper than they are. Where the highest and lowest points are less than about 275 m apart, the script uses more, up to 8 times, or about 18 on the largest maps |
+| Picture on the surface | `public/relief.jpg`, 4,000 × 2,000 pixels on a 20 × 10 km map and never more than 9 million |
 | Middle height | 2,050 m in Millcreek. The script uses the middle of your range |
 
 **Say so on your Sources page if heights are stretched a lot.** The Florida test map stretches 54 m of relief 7.4 times. Without that, its old sand dunes would not show at all. Flyovers use nearly true heights on every map.

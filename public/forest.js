@@ -1,6 +1,13 @@
 // Measured forest for the main map. Colors and snow follow the visit date and are typical for the season.
 // Shares the globals in app.js. Every entry point is safe to call before the files arrive.
-const Forest={state:'idle',size:512,cols:40,rows:20,key:'',look:''}
+// The window comes from data.js, in meters. One cell is one pixel of the pictures. Heights and kinds of forest come every five cells.
+const WIDE=Area.width,HIGH=Area.height,CELL=Area.cell,STEP=CELL*5,COLS=WIDE/STEP,ROWS=HIGH/STEP,LINE=COLS+1,PX=WIDE/CELL,PY=HIGH/CELL
+// The drawing was tuned for 20 by 10 km with 5 m cells. FAR compares the whole view with that, and SPARSE the size of a cell.
+// With large cells each tree stands for THIN trees and is drawn BULK times larger.
+const FAR=Math.max((WIDE+.2*HIGH)/22000,(.92*HIGH+.2*WIDE)/13200),SPARSE=CELL/5,CHUNK=512*SPARSE,THIN=Math.max(1,SPARSE**2/2),BULK=THIN**.3
+const fit=()=>Math.min(w/(WIDE+.2*HIGH),h/(tilt?.92*HIGH+.2*WIDE:1.22*HIGH))
+const lineWidth=()=>1.2/Math.pow(zoom,.54)/Math.pow(clamp(zoom,1,Math.max(1,FAR)),.46)
+const Forest={state:'idle',cols:Math.ceil(WIDE/CHUNK),rows:Math.ceil(HIGH/CHUNK),key:'',look:''}
 const forestKinds=['Mixed conifer','Spruce and fir','Aspen','Bigtooth maple','Gambel oak','Pinyon, juniper and mahogany','Other trees']
 // Day of year, color and leaf cover for each group.
 const evergreen={0:'#35614a',1:'#2b564d',5:'#5d7352'}
@@ -71,8 +78,8 @@ async function loadForest(){
   counts.forEach((n,i)=>start[i+1]=start[i]+n)
   if(start[cols*rows]!==count)throw Error('Forest file is incomplete')
   const have=counts.map(n=>Math.floor((n*base+99)/100)),packed=new Uint32Array(count)
-  unpackTrees(packed,bytes,20+counts.byteLength+320000,i=>start[i],i=>start[i]+have[i])
-  Object.assign(Forest,{picture,packed,start,have,count,measured,kinds:new Uint8Array(bytes,20+counts.byteLength,320000),heights:new Map(),grove:'idle',state:'ready'})
+  unpackTrees(packed,bytes,20+counts.byteLength+COLS*ROWS,i=>start[i],i=>start[i]+have[i])
+  Object.assign(Forest,{picture,packed,start,have,count,measured,kinds:new Uint8Array(bytes,20+counts.byteLength,COLS*ROWS),heights:new Map(),grove:'idle',state:'ready'})
   if(renderer)growMeshes()
   paint()
  }catch(e){
@@ -82,7 +89,7 @@ async function loadForest(){
 function layerCanvas(name){
  const scale=small()?.5:1
  let c=Forest[name]
- if(!c||c.width!==4000*scale){c=Forest[name]=document.createElement('canvas');c.width=4000*scale;c.height=2000*scale}
+ if(!c||c.width!==PX*scale){c=Forest[name]=document.createElement('canvas');c.width=PX*scale;c.height=PY*scale}
  const g=c.getContext('2d')
  g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,c.width,c.height)
  return [c,g]
@@ -94,15 +101,15 @@ function smallMask(width,height,fill){
  fill(image.data);g.putImageData(image,0,0)
  return c
 }
-// Slope and facing on the 25 m mesh. North is negative y in atlas meters.
+// Slope and facing on the mesh. North is negative y in atlas meters.
 function meshFacing(i,j){
- const k=i+801*j,l=i>0?k-1:k,r=i<800?k+1:k,u=j>0?k-801:k,d=j<400?k+801:k
- return [(mesh[r]-mesh[l])/((r-l)*25),(mesh[d]-mesh[u])/((d-u)/801*25)]
+ const k=i+LINE*j,l=i>0?k-1:k,r=i<COLS?k+1:k,u=j>0?k-LINE:k,d=j<ROWS?k+LINE:k
+ return [(mesh[r]-mesh[l])/((r-l)*STEP),(mesh[d]-mesh[u])/((d-u)/LINE*STEP)]
 }
 function snowGrid(day){
  if(Forest.snowDay===day)return Forest.snowField
  const [shade,sun]=snowLines(day),field=new Uint8Array(mesh.length)
- for(let j=0,k=0;j<401;j++)for(let i=0;i<801;i++,k++){
+ for(let j=0,k=0;j<=ROWS;j++)for(let i=0;i<LINE;i++,k++){
   const [dx,dy]=meshFacing(i,j),steep=Math.hypot(dx,dy)
   // Facing north lowers the line. Facing south raises it.
   const south=steep>.05?-dy/steep*Math.min(1,steep*2.5):0
@@ -121,8 +128,8 @@ function dressForest(){
  Forest.looks=looks
  Forest.snow=visible.season&&snowLines(day)[0]<3400?snowGrid(day):null
  if(Forest.state==='ready'){
-  const tint=smallMask(800,400,p=>{
-   for(let i=0;i<320000;i++){
+  const tint=smallMask(COLS,ROWS,p=>{
+   for(let i=0;i<COLS*ROWS;i++){
     const k=Forest.kinds[i],a=looks[k===7?0:k].rgb,b=k===7?looks[2].rgb:a
     for(let c=0;c<3;c++)p[4*i+c]=Math.min(255,(a[c]+b[c])/2*1.32)
     p[4*i+3]=255
@@ -135,14 +142,14 @@ function dressForest(){
   g.globalCompositeOperation='destination-in';g.drawImage(Forest.picture,0,0,c.width,c.height)
  }
  if(Forest.snow){
-  const field=Forest.snow,mask=smallMask(801,401,p=>{for(let k=0;k<field.length;k++)p[4*k+3]=field[k]})
+  const field=Forest.snow,mask=smallMask(LINE,ROWS+1,p=>{for(let k=0;k<field.length;k++)p[4*k+3]=field[k]})
   const [c,g]=layerCanvas('white')
   g.drawImage(img.relief,0,0,c.width,c.height)
   for(const [mode,color] of [['saturation','#808080'],['screen','#93a5b8'],['soft-light','#f4f8ff']]){
    g.globalCompositeOperation=mode;g.fillStyle=color;g.fillRect(0,0,c.width,c.height)
   }
   g.globalCompositeOperation='destination-in';g.imageSmoothingQuality='high'
-  g.drawImage(mask,-c.width/1600,-c.height/800,c.width*801/800,c.height*401/400)
+  g.drawImage(mask,-c.width/COLS/2,-c.height/ROWS/2,c.width*LINE/COLS,c.height*(ROWS+1)/ROWS)
  }
  if(Forest.uniforms)looks.forEach((l,i)=>{Forest.uniforms.tint.value[i].set(...l.rgb.map(n=>n/255));Forest.uniforms.leaf.value[i]=l.leaf})
 }
@@ -152,14 +159,14 @@ function paintForest(){
  if(era!=='relief')return
  if(visible.season){
   const [a,b,t]=betweenDays(dryYear,dayOfYear(date))
-  ctx.globalCompositeOperation='color';ctx.globalAlpha=a[1]+(b[1]-a[1])*t;ctx.fillStyle='#b09a72';ctx.fillRect(0,0,4000,2000)
+  ctx.globalCompositeOperation='color';ctx.globalAlpha=a[1]+(b[1]-a[1])*t;ctx.fillStyle='#b09a72';ctx.fillRect(0,0,PX,PY)
   ctx.globalCompositeOperation='source-over'
  }
- if(Forest.snow){ctx.globalAlpha=.94;ctx.drawImage(Forest.white,0,0,4000,2000)}
+ if(Forest.snow){ctx.globalAlpha=.94;ctx.drawImage(Forest.white,0,0,PX,PY)}
  if(forestShown()){
-  ctx.globalAlpha=.9;ctx.drawImage(Forest.canopy,0,0,4000,2000)
+  ctx.globalAlpha=.9;ctx.drawImage(Forest.canopy,0,0,PX,PY)
   // Light snow settles over the canopy so winter woods do not read as summer shade.
-  if(Forest.snow){ctx.globalAlpha=.24;ctx.drawImage(Forest.white,0,0,4000,2000)}
+  if(Forest.snow){ctx.globalAlpha=.24;ctx.drawImage(Forest.white,0,0,PX,PY)}
  }
  ctx.globalAlpha=1
 }
@@ -196,7 +203,7 @@ function treeShape(broad){
 // They stay readable through the trees while ridges still hide them.
 function growLines(){
  const c=document.createElement('canvas')
- c.width=4096;c.height=2048
+ c.width=Math.min(4096,Math.round(Math.sqrt(8388608*WIDE/HIGH)));c.height=Math.min(4096,Math.round(c.width*HIGH/WIDE))
  Forest.pen=c.getContext('2d')
  Forest.lineTexture=new THREE.CanvasTexture(c)
  Forest.lineTexture.colorSpace=THREE.SRGBColorSpace;Forest.lineTexture.anisotropy=texture.anisotropy
@@ -209,27 +216,27 @@ function growLines(){
 }
 // Ground covered by the window, in meters, with room for terrain that leans into view.
 function lineSpan(room){
- if(window.Flight?.on){const [x,y]=Flight.eye?[Flight.eye[0]+10000,5000-Flight.eye[1]]:Flight.pts[0];return [x-4000*room,y-2000*room,x+4000*room,y+2000*room]}
+ if(window.Flight?.on){const [x,y]=Flight.eye?[Flight.eye[0]+WIDE/2,HIGH/2-Flight.eye[1]]:Flight.pts[0],a=4000*room,b=a*HIGH/WIDE;return [x-a,y-b,x+a,y+b]}
  const s=Math.abs(Math.sin(angle)),c=Math.abs(Math.cos(angle)),a=w/2/factor,b=h/2/factor/(tilt?.788:1),dx=(c*a+s*b)*room,dy=(s*a+c*b)*room,lean=tilt?1300:0
  return [x0-dx-lean*s,y0-dy-lean*s,x0+dx+lean*s,y0+dy+lean]
 }
 function drawLines(legend=()=>{}){
  const g=Forest.pen,c=g.canvas
- factor=Math.min(w/22000,h/(tilt?13200:12200))*zoom
- let [l,t,r,b]=lineSpan(1.35).map(v=>v/5),wide=Math.min(4000,Math.max(r-l,2*(b-t)))
- const left=clamp((l+r-wide)/2,0,4000-wide),top=clamp((t+b-wide/2)/2,0,2000-wide/2),k=c.width/wide
+ factor=fit()*zoom
+ let [l,t,r,b]=lineSpan(1.35).map(v=>v/CELL),wide=Math.min(PX,Math.max(r-l,PX/PY*(b-t))),high=wide*PY/PX
+ const left=clamp((l+r-wide)/2,0,PX-wide),top=clamp((t+b-high)/2,0,PY-high),k=c.width/wide
  g.resetTransform();g.clearRect(0,0,c.width,c.height);g.setTransform(k,0,0,k,-left*k,-top*k)
  g.lineJoin='round';g.lineCap='round'
- pen=g;paintLines(1.2/Math.pow(zoom,.54),legend);pen=ctx
+ pen=g;paintLines(lineWidth(),legend);pen=ctx
  g.resetTransform()
- if(wide<4000){g.lineWidth=6;g.setLineDash([]);g.globalCompositeOperation='destination-out';g.strokeStyle='#000';g.strokeRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over'}
- Forest.lineTexture.repeat.set(4000/wide,4000/wide);Forest.lineTexture.offset.set(-left/wide,1-(2000-top)/(wide/2))
+ if(wide<PX){g.lineWidth=6;g.setLineDash([]);g.globalCompositeOperation='destination-out';g.strokeStyle='#000';g.strokeRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over'}
+ Forest.lineTexture.repeat.set(PX/wide,PX/wide);Forest.lineTexture.offset.set(-left/wide,1-(PY-top)/high)
  Forest.lineTexture.needsUpdate=true
- Forest.span=[left*5,top*5,(left+wide)*5,(top+wide/2)*5]
+ Forest.span=[left*CELL,top*CELL,(left+wide)*CELL,(top+high)*CELL]
 }
 function keepLines(){
  const [l,t,r,b]=lineSpan(1),s=Forest.span
- if(s&&(Math.max(0,l)<s[0]-1||Math.max(0,t)<s[1]-1||Math.min(20000,r)>s[2]+1||Math.min(10000,b)>s[3]+1))drawLines()
+ if(s&&(Math.max(0,l)<s[0]-1||Math.max(0,t)<s[1]-1||Math.min(WIDE,r)>s[2]+1||Math.min(HIGH,b)>s[3]+1))drawLines()
 }
 function growMeshes(){
  const budget=small()?45000:150000
@@ -284,9 +291,9 @@ void main(){gl_FragColor=vec4(mix(shade,fogColor,smoothstep(fogRange.x,fogRange.
 function chunkHeights(c){
  let z=Forest.heights.get(c)
  if(z)return z
- const from=Forest.start[c],n=Forest.start[c+1]-from,left=c%40*512,top=Math.floor(c/40)*512
+ const from=Forest.start[c],n=Forest.start[c+1]-from,left=c%Forest.cols*CHUNK,top=Math.floor(c/Forest.cols)*CHUNK
  z=new Float32Array(n)
- for(let i=0;i<n;i++){const v=Forest.packed[from+i];z[i]=(elev(left+(v&1023)/2,top+(v>>>10&1023)/2)-2050)*1.45}
+ for(let i=0;i<n;i++){const v=Forest.packed[from+i];z[i]=(elev(left+(v&1023)/2*SPARSE,top+(v>>>10&1023)/2*SPARSE)-2050)*1.45}
  Forest.heights.set(c,z)
  return z
 }
@@ -296,15 +303,15 @@ function plant(chunks,share,sort){
  Forest.key=key
  const used=[0,0],data=Forest.stands.map(s=>s.buffer.array),snow=Forest.snow,shadow=Forest.shadow
  for(const c of chunks){
-  const from=Forest.start[c],total=Forest.start[c+1]-from,left=c%40*512,top=Math.floor(c/40)*512,z=chunkHeights(c)
+  const from=Forest.start[c],total=Forest.start[c+1]-from,left=c%Forest.cols*CHUNK,top=Math.floor(c/Forest.cols)*CHUNK,z=chunkHeights(c)
   const need=Math.ceil(total*(sort?Math.min(1,sort(c)):share)),n=Math.min(need,Forest.have[c])
   if(need>n)loadGrove()
   for(let i=0;i<n;i++){
    const v=Forest.packed[from+i],kind=v>>>28&7,k=kind===0||kind===1||kind===5?0:1
    if(used[k]>=Forest.budget)continue
-   const x=left+(v&1023)/2,y=top+(v>>>10&1023)/2,at=4*used[k]++,a=data[k]
-   const cell=Math.round(x/25)+801*Math.round(y/25)
-   a[at]=x-10000;a[at+1]=5000-y;a[at+2]=z[i]
+   const x=left+(v&1023)/2*SPARSE,y=top+(v>>>10&1023)/2*SPARSE,at=4*used[k]++,a=data[k]
+   const cell=Math.min(COLS,Math.round(x/STEP))+LINE*Math.min(ROWS,Math.round(y/STEP))
+   a[at]=x-WIDE/2;a[at+1]=HIGH/2-y;a[at+2]=z[i]
    a[at+3]=(v>>>20&31)+32*(v>>>25&7)+256*kind+2048*(snow?Math.round(snow[cell]/85):0)+8192*(shadow?shadow[cell]:0)+16384*((v*2654435761>>>0)>>>24)
   }
  }
@@ -316,17 +323,17 @@ function plant(chunks,share,sort){
 }
 function forestView(){
  // Chunks under the window, with room for ridges that lean into view.
- const s=Math.sin(angle),c=Math.cos(angle),k=tilt?.788:1,reach=tilt?1700:60,found=[]
+ const s=Math.sin(angle),c=Math.cos(angle),k=tilt?.788:1,reach=tilt?1700:60,edge=CHUNK*.78125,found=[]
  let total=0
- for(let j=0;j<20;j++)for(let i=0;i<40;i++){
-  const dx=i*512+256-x0,dy=j*512+256-y0
-  if(Math.abs(c*dx-s*dy)*factor>w/2+400*factor)continue
+ for(let j=0;j<Forest.rows;j++)for(let i=0;i<Forest.cols;i++){
+  const dx=(i+.5)*CHUNK-x0,dy=(j+.5)*CHUNK-y0
+  if(Math.abs(c*dx-s*dy)*factor>w/2+edge*factor)continue
   const v=(s*dx+c*dy)*k*factor
-  if(v<-h/2-400*factor||v>h/2+(400+reach)*factor)continue
-  const id=j*40+i
+  if(v<-h/2-edge*factor||v>h/2+(edge+reach)*factor)continue
+  const id=j*Forest.cols+i
   if(Forest.start[id+1]>Forest.start[id]){found.push(id);total+=Forest.start[id+1]-Forest.start[id]}
  }
- const scale=Math.max(1,(small()?1.9:2.7)/(4.4*factor)),share=Math.min(1,1.35/scale**2,Forest.budget/Math.max(1,total))
+ const scale=Math.max(BULK,(small()?1.9:2.7)/(4.4*factor)),share=Math.min(1,1.35*THIN/scale**2,Forest.budget/Math.max(1,total))
  return {found,share:Math.max(share,.002),scale:Math.max(scale,Math.min(3,.8/Math.sqrt(share)))}
 }
 function renderMap(){

@@ -39,6 +39,6 @@
 | **UTM zone** | One of the north to south strips used for metric coordinates |
 | **WCAG** | The web accessibility guidelines |
 | **WebGL** | The browser feature that draws 3D graphics |
-| **Window** | The 20 × 10 km rectangle your atlas covers |
+| **Window** | The rectangle your atlas covers. It holds the whole area you drew, with a margin. Without a drawing it is 20 × 10 km |
 
 Next: [Swap list](22-swap-list.md)

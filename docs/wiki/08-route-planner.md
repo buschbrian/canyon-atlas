@@ -63,7 +63,7 @@ Example Peak,peak,4827,3488
 Example Pass,pass,10024,5488
 ```
 
-Kinds are `peak`, `pass`, `lake`, `basin` and `spring`. The [USGS names service](https://www.usgs.gov/us-board-on-geographic-names) has official names. After the starter change, peak heights come from 5 m cells and can read a little low.
+Kinds are `peak`, `pass`, `lake`, `basin`, `spring` and `city`. The [USGS names service](https://www.usgs.gov/us-board-on-geographic-names) has official names. After the starter change, peak heights come from the map's cells and can read a little low, more so on a large map.
 
 ## How times are worked out
 
@@ -79,7 +79,7 @@ Visitors can choose a relaxed, steady or quick pace. The starter script keeps wa
 
 ## Slope angle and avalanche terrain
 
-The slope layer has classes of 25, 30, 35, 40 and 45 degrees and over, from 5 m cells. Averaging hides small cliffs.
+The slope layer has classes of 25, 30, 35, 40 and 45 degrees and over, measured on the map's own cells, which are 5 m for Mill Creek. Averaging hides small cliffs. When cells are wider than 10 m, steep slopes would read too low, so `new_area.py` leaves the layer out and the planner says why.
 
 **This layer is not a safety rating.** It does not show slopes above you that can slide onto a trail. Millcreek does not name ski lines or model where avalanches run, and hides trail suggestions from November through March. Keep it that way unless a qualified avalanche professional reviews your map. If almost nothing in your window is as steep as 25 degrees, `new_area.py` takes this layer, the slope row in the route chart and the avalanche text out. If your area is steep and has no snow, remove the text from `tripAvalanche` in `public/outings.js`.
 

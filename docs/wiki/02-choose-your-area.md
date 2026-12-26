@@ -1,39 +1,54 @@
 # 2. Choose your area
 
-**Required.** Pick the rectangle your atlas will cover. Every later step depends on it, so settle it first.
+**Required.** Draw the area your atlas will cover. Every later step depends on it, so settle it first.
 
-**Before you begin, do [page 4](04-setup.md).** This page and the next use QGIS, Python, GDAL and your own copy of the code.
+**Before you begin, do [page 4](04-setup.md).** This page and the next use Python, GDAL and your own copy of the code.
 
 **Outside Utah?** [Page 27](27-other-states.md) says what changes in the East, the Northwest, the Southwest, Alaska and Hawaii.
 
-## Keep the window size
+## Draw it
 
-The window is **20 km east to west and 10 km north to south**. Keep that size. It is written into the terrain mesh, the tree files, the camera and the tests. You only choose where the window sits.
+```sh
+python starter/draw.py
+```
 
-| | Value | Change it? |
+Open <http://127.0.0.1:8770/>. The page runs on your computer only. If it says the address is in use, give another number: `python starter/draw.py 8771`.
+
+![The drawing page with the outer boundary of Ocala National Forest chosen](images/draw-your-area.jpg)
+
+1. **Find the place.** Type a name, or a latitude and longitude.
+2. **Mark the area.** Use whichever is easiest:
+   - Draw a shape, corner by corner.
+   - Drag a box.
+   - Click a park or forest and use its boundary, from the USGS list of public land.
+   - Open a GeoJSON file in longitude and latitude. For a shapefile, run `ogr2ogr -t_srs EPSG:4326 area.geojson your-file.shp` first.
+3. **Check the size** in the white box. The dashed line is the ground the map will show.
+4. **Save.** This writes `work/area.geojson`. Press Control-C in the terminal to stop the page.
+
+You can add several shapes. Drag a corner to move it, drag a small dot to add one, and double-click a corner to remove it. A park boundary has many corners, so zoom in until they show.
+
+**The outline decides everything else.** The scripts work out the map zone, the corner, the size and the detail from it. Trees grow only inside it. Trails that touch it stay whole, main roads and towns show around it, and the ground outside it is paler.
+
+## Size and detail
+
+Any size works, from a small park to about 83 × 83 km (51 miles square). The pictures stay about the same size, so **a larger area shows less detail**:
+
+| Your area fits in about | One pixel covers | What to expect |
 |---|---|---|
-| Width × height | 20,000 × 10,000 m | No |
-| Working elevation grid | 4,000 × 2,000 cells of 5 m | No |
-| Terrain mesh in the browser | 801 × 401 heights, 25 m apart | No |
-| Northwest corner | 431000 E, 4510000 N in Millcreek | **Yes** |
-| Coordinate system | EPSG 26912 (NAD83 / UTM zone 12N) in Millcreek | **Yes** |
+| 5 × 5 km, or 7 × 3 km | 2 m | Single bends in a trail, small cliffs, slope angle |
+| 13 × 13 km, or 18 × 9 km | 5 m | The same detail as Mill Creek Canyon |
+| 27 × 27 km, or 37 × 18 km | 10 m | Trails, forest and slope angle. Small cliffs blur |
+| 41 × 41 km, or 56 × 28 km | 15 m | A whole forest at a glance. No slope angle. Each drawn tree stands for many |
+| 55 × 55 km, or 76 × 38 km | 20 m | The same, coarser |
+| 69 × 69 km, or 95 × 47 km | 25 m | The same, coarser |
+| 83 × 83 km, or 114 × 57 km | 30 m | The limit |
 
-If your place is larger, choose the most useful part. A canyon that runs north to south works if the part you need is under 10 km long. A longer one is a poor fit without code changes.
+If people will plan steep or winter trips with it, keep the area under about 27 × 27 km, or there is no slope angle. For a large forest, consider one map of the whole forest and a detailed one for the busiest part.
 
-## Pick the northwest corner
+Check the outline:
 
-You need two numbers in meters: `WEST` (easting) and `TOP` (northing) of the northwest corner.
-
-1. Find your UTM zone. The NAD83 code is 26900 plus the zone number, so zone 13 is EPSG 26913. The starter scripts accept zones 1 to 23, which covers every state and Puerto Rico.
-2. In QGIS, set the project to that EPSG code and draw a 20 × 10 km rectangle over your area.
-3. **Set `TOP` to a multiple of 10,000.** USGS one-meter tiles are 10 km squares on that grid, so one row of tiles then covers your window.
-4. Set `WEST` to a multiple of 1,000. A multiple of 10,000 is better, because you then need only two tiles for each survey.
-
-Check the choice:
-
-- The whole canyon road and every trail you care about are inside.
-- The window sits in one UTM zone.
-- The trailheads people use most are not at the very edge. Trails are cut at the window.
+- The main road and every trail you care about are inside.
+- The trailheads people use most are not at the very edge.
 - No ground is more than 100 m below sea level. The scripts stop if it is.
 
 ## Which end is the entrance?
@@ -42,7 +57,14 @@ Look at your main road. Note which end of it visitors arrive at: `west`, `east`,
 
 ## Write your choices down once
 
-Open `starter/area.py` in your copy. Set `WEST`, `TOP`, `EPSG` and `ENTRANCE` now. The other settings are for [page 5](05-terrain.md). Every starter script reads this one file.
+Open `starter/area.py` in your copy and set `ENTRANCE` now. The other settings are for [page 5](05-terrain.md). Every starter script reads this one file.
+
+## Or set a corner by hand
+
+Without a drawn outline, the map covers 20 km east to west and 10 km north to south, like Mill Creek Canyon. You only choose where it sits. Set these two in `starter/area.py`:
+
+- **`EPSG`** is 26900 plus the UTM zone number, so zone 13 is 26913. Zones 1 to 23 work, which covers every state and Puerto Rico.
+- **`WEST` and `TOP`** are the easting and northing of the northwest corner, in meters. Use a multiple of 1,000 for `WEST`. Use a multiple of 10,000 for `TOP`, because USGS one-meter tiles are 10 km squares on that grid.
 
 ## How map coordinates work
 
@@ -57,7 +79,7 @@ A point 5 km east and 2 km south of the corner is `x = 5000, y = 2000`.
 
 ## Get the window in longitude and latitude
 
-Most data searches want a bounding box in degrees. This prints west, south, east, north for your settings:
+Most data searches want a bounding box in degrees. This prints west, south, east, north for your area. Its size and detail go to the screen on a second line:
 
 ```sh
 python starter/area.py

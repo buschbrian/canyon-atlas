@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Draw your area</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template-columns:21rem 1fr;font:15px/1.45 system-ui,sans-serif;color:#173c32;background:#f4f1e8}
+aside{padding:1.1rem;overflow:auto;border-right:1px solid #d5d0c0}
+h1{font-size:1.35rem;margin:0 0 .3rem}h2{font-size:.95rem;margin:1.2rem 0 .4rem}p{margin:.3rem 0}
+button,input,.file{font:inherit;color:inherit;background:#fff;border:1px solid #b9b7a4;border-radius:7px;padding:.45rem .7rem}
+button,.file{cursor:pointer}button:hover,.file:hover{border-color:#195b42}
+button[aria-pressed=true],#save{background:#195b42;border-color:#195b42;color:#fff}button:disabled{opacity:.45;cursor:default}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.tools .wide{grid-column:1/-1}
+form{display:flex;gap:.4rem}form input{min-width:0;flex:1}
+.list button{display:block;width:100%;text-align:left;margin:.3rem 0}.list small,.quiet{color:#56675f}
+.file input{position:absolute;opacity:0;width:1px}.file:focus-within,button:focus-visible,input:focus-visible{outline:3px solid #d1a049}
+#size{background:#fff;border-radius:9px;padding:.7rem .85rem;margin-top:.8rem}#size b{font-size:1.1rem}
+.bad{color:#a4391a}#save{width:100%;margin-top:.7rem;padding:.65rem}
+#map{position:relative;overflow:hidden;touch-action:none;background:#dfe5dc;cursor:grab}#map.draw{cursor:crosshair}#map.pick{cursor:help}
+#map img{position:absolute;width:256px;height:256px;user-select:none;-webkit-user-drag:none}
+#map svg{position:absolute;inset:0;width:100%;height:100%}
+.zoom{position:absolute;right:.8rem;top:.8rem;display:grid;gap:.3rem;z-index:2}.credit{position:absolute;right:0;bottom:0;background:#fffc;padding:.1rem .5rem;font-size:.75rem}
+@media(max-width:700px){body{grid-template-columns:1fr;grid-template-rows:auto 60vh;height:auto}}
+</style>
+<aside>
+<h1>Draw your area</h1>
+<p>The map covers everything inside your shape, at any size up to about 83 by 83 km. A bigger area shows less detail.</p>
+<h2>1. Find the place</h2>
+<form id="find"><input id="words" aria-label="Place name, or latitude and longitude" placeholder="Mount Hood, or 45.37, -121.70"><button>Go</button></form>
+<div class="list" id="places"></div>
+<h2>2. Mark the area</h2>
+<div class="tools">
+<button data-mode="draw" class="wide">Draw a shape, corner by corner</button>
+<button data-mode="box">Drag a box</button>
+<button data-mode="move">Move the map</button>
+<button data-mode="pick" class="wide">Click a park or forest to use its boundary</button>
+<label class="file wide">Open a GeoJSON file<input type="file" id="file" accept=".geojson,.json"></label>
+<button id="undo">Remove last</button><button id="clear">Clear all</button>
+</div>
+<p class="quiet" id="help" role="status"></p>
+<div class="list" id="units"></div>
+<div id="size" role="status">Nothing drawn yet.</div>
+<button id="save" disabled>Save this area</button>
+<p id="saved" role="status"></p>
+</aside>
+<main id="map" aria-label="Map"><div id="tiles"></div><svg id="ink"></svg>
+<div class="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="look">Photo</button></div>
+<div class="credit">Map and boundaries: U.S. Geological Survey</div></main>
+<script>
+const $=id=>document.getElementById(id),map=$('map'),LAND='https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/'
+const NAMES='https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/find?'
+const HELP={move:'Drag to move. Scroll to zoom.',draw:'Click each corner. Click the first corner again to finish. Backspace removes a corner and Escape stops.',
+ box:'Press at one corner and drag to the other.',pick:'Click inside a park, forest or preserve. Then choose its boundary from the list.'}
+let dense=false,shapes=[],added=[],line=[],box=null,mode='move',zoom=5,center=[-98,39],photo=false,window_=null,wait=0,hold=null
+// Web map positions, in pixels at the current zoom.
+const px=([x,y],z=zoom)=>{const s=256*2**z,r=Math.sin(y*Math.PI/180);return [(x+180)/360*s,(.5-Math.log((1+r)/(1-r))/4/Math.PI)*s]}
+const deg=([x,y],z=zoom)=>{const s=256*2**z,n=Math.PI*(1-2*y/s);return [x/s*360-180,Math.atan(Math.sinh(n))*180/Math.PI]}
+const corner=()=>{const c=px(center);return [c[0]-map.clientWidth/2,c[1]-map.clientHeight/2]}
+const at=p=>{const a=px(p),c=corner();return [a[0]-c[0],a[1]-c[1]]}
+const from=e=>{const r=map.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+const place=p=>{const c=corner();return deg([p[0]+c[0],p[1]+c[1]]).map(v=>+v.toFixed(6))}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')
+function draw(){
+ const c=corner(),n=2**zoom,keep=new Set(),layer=photo?'USGSImageryTopo':'USGSTopo'
+ for(let y=Math.max(0,Math.floor(c[1]/256));y<Math.min(n,(c[1]+map.clientHeight)/256);y++)for(let x=Math.max(0,Math.floor(c[0]/256));x<Math.min(n,(c[0]+map.clientWidth)/256);x++){
+  const id=[layer,zoom,y,x].join('/');keep.add(id)
+  let i=[...$('tiles').children].find(i=>i.dataset.id===id)
+  if(!i){i=new Image();i.alt='';i.draggable=false;i.dataset.id=id;i.src=`https://basemap.nationalmap.gov/arcgis/rest/services/${layer}/MapServer/tile/${zoom}/${y}/${x}`;$('tiles').append(i)}
+  i.style.transform=`translate(${Math.round(x*256-c[0])}px,${Math.round(y*256-c[1])}px)`
+ }
+ for(const i of [...$('tiles').children])if(!keep.has(i.dataset.id))i.remove()
+ const path=(r,end)=>'M'+r.map(p=>at(p).map(v=>v.toFixed(1))).join('L')+end
+ let ink=window_?`<path d="${path(window_,'Z')}" fill="none" stroke="#173c32" stroke-width="1.5" stroke-dasharray="7 6"/>`:''
+ for(const s of shapes)ink+=`<path d="${s.map(r=>path(r,'Z')).join('')}" fill="#d1a04944" fill-rule="evenodd" stroke="#a35d1b" stroke-width="2.5"/>`
+ if(line.length)ink+=`<path d="${path(line,'')}" fill="none" stroke="#a35d1b" stroke-width="2.5"/>`
+ const dot=(p,r,data)=>{const [x,y]=at(p);return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#a35d1b" stroke-width="2" ${data}/>`}
+ // Each outline shows its corners once few enough of them are in view to tell apart.
+ const was=dense,seen=p=>{const [x,y]=at(p);return x>-9&&y>-9&&x<map.clientWidth+9&&y<map.clientHeight+9};dense=false
+ if(mode==='move')shapes.forEach((s,a)=>s.forEach((r,b)=>{
+  let w=1/0,e=-1/0,n=1/0,o=-1/0;for(const p of r){const [x,y]=at(p);w=Math.min(w,x);e=Math.max(e,x);n=Math.min(n,y);o=Math.max(o,y)}
+  if(e-w+o-n<80)return
+  const ends=r.slice(0,-1),corners=ends.flatMap((p,i)=>seen(p)?[[p,i]]:[]),halves=ends.map((p,i)=>[[(p[0]+r[i+1][0])/2,(p[1]+r[i+1][1])/2],i+1]).filter(([p])=>seen(p))
+  if(corners.length>150)return dense=true
+  for(const [p,i] of halves)ink+=dot(p,3.5,`data-new="${a},${b},${i}" style="cursor:copy"`)
+  for(const [p,i] of corners)ink+=dot(p,6,`data-at="${a},${b},${i}" style="cursor:move"`)
+ }))
+ if(dense!==was)$('help').textContent=tip()
+ line.forEach((p,i)=>ink+=dot(p,i?4:7,''))
+ $('ink').innerHTML=ink
+}
+const collection=()=>({type:'FeatureCollection',features:shapes.map(s=>({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:s}}))})
+const send=(to,body)=>fetch(to,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json())
+async function measure(){
+ $('saved').textContent='';$('undo').disabled=$('clear').disabled=!shapes.length;$('save').disabled=true
+ if(!shapes.length){window_=null;$('size').textContent='Nothing drawn yet.';return draw()}
+ const mine=++wait,s=await send('/size',collection()).catch(()=>({error:'The script has stopped. Start starter/draw.py again.'}))
+ if(mine!==wait)return
+ window_=s.window||null;$('save').disabled=!!s.error
+ const miles=s.km2/2.59,shown=miles<.1?'Under 0.1':miles<10?miles.toFixed(1):Math.round(miles).toLocaleString()
+ $('size').innerHTML=s.error?`<span class="bad">${esc(s.error)}.</span>`:`<b>${shown} square miles</b> <span class="quiet">(${s.km2<10?+s.km2.toPrecision(2):Math.round(s.km2).toLocaleString()} km²)</span>${s.note?`<p class="bad">${esc(s.note)}.</p>`:''}
+  <p>The map will be ${s.wide} × ${s.high} km, the dashed line. One pixel covers ${s.cell} m.</p><p class="quiet">${esc(s.detail)}.</p>`
+ draw()
+}
+function show(points){
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),a=[Math.min(...xs),Math.max(...ys)],b=[Math.max(...xs),Math.min(...ys)]
+ for(zoom=15;zoom>4;zoom--){const p=px(a),q=px(b);if(q[0]-p[0]<map.clientWidth*.85&&q[1]-p[1]<map.clientHeight*.85)break}
+ const p=px(a),q=px(b);center=deg([(p[0]+q[0])/2,(p[1]+q[1])/2]);draw()
+}
+// Large files would overflow Math.min(...), so only a share of their points sets the view.
+const spots=()=>{const all=shapes.flatMap(s=>s[0]);return all.filter((_,i)=>i%Math.ceil(all.length/5000)===0)}
+function add(g){
+ const flat=r=>{const q=r.map(p=>[p[0],p[1]]);return q[0].join()===q.at(-1).join()?q:[...q,q[0]]}   // Some programs leave a ring open.
+ const found=(g.features||[g]).map(f=>f.geometry||f).flatMap(f=>f.type==='Polygon'?[f.coordinates]:f.type==='MultiPolygon'?f.coordinates:f.type==='GeometryCollection'?f.geometries.filter(p=>p.type==='Polygon').map(p=>p.coordinates):[]).map(s=>s.filter(r=>r.length>2)).filter(s=>s.length)
+ if(!found.length||!found.flat(2).every(p=>Math.abs(p[0])<=180&&Math.abs(p[1])<=85))throw Error('no polygon in degrees')
+ shapes.push(...found.map(s=>s.map(flat)));added.push(found.length);setMode('move');show(spots());measure()
+}
+const tip=()=>mode!=='move'||!shapes.length?HELP[mode]:'Drag a corner to move it, or a small dot to add one. Double-click a corner to remove it.'+(dense?' Zoom in to see the corners of a detailed outline.':'')
+function setMode(m){mode=m;line=[];box=null;map.className=m==='pick'?'pick':m==='move'?'':'draw'
+ if(m!=='pick')$('units').innerHTML='';for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===m);draw();$('help').textContent=tip()}
+function finish(){if(line.length>2){shapes.push([[...line,line[0]]]);added.push(1);setMode('move');measure()}}
+function click(p){
+ if(mode==='draw'){if(line.length>2&&Math.hypot(...at(line[0]).map((v,i)=>v-p[i]))<12)return finish();line.push(place(p));draw()}
+ if(mode==='pick')pick(place(p))
+}
+async function pick([x,y]){
+ $('units').innerHTML='<p class="quiet">Looking up boundaries…</p>'
+ const ask=layer=>fetch(LAND+layer+'/FeatureServer/0/query?'+new URLSearchParams({geometry:x+','+y,geometryType:'esriGeometryPoint',inSR:4326,spatialRel:'esriSpatialRelIntersects',
+  outFields:'OBJECTID,Unit_Nm,Loc_Ds,FeatClass,GIS_Acres',returnGeometry:false,f:'json'})).then(r=>r.json()).then(d=>d.features.map(f=>({layer,...f.attributes})))
+ try{
+  const found=(await Promise.all(['Proclamation_and_Other_Planning_Boundaries_PADUS','Manager_Name_PADUS'].map(ask))).flat().sort((a,b)=>b.GIS_Acres-a.GIS_Acres)
+  $('units').innerHTML=found.length?'':'<p>No public land boundary here. Try another spot, or draw the shape.</p>'
+  for(const u of found){
+   const b=document.createElement('button');b.innerHTML=esc(u.Unit_Nm)+`<br><small>${u.FeatClass==='Proclamation'?'Outer boundary, with private land inside it':u.FeatClass==='Fee'?'Publicly owned land only':esc(u.Loc_Ds||u.FeatClass)} · ${Math.round(u.GIS_Acres/640).toLocaleString()} sq mi</small>`
+   b.onclick=async()=>{b.disabled=true
+    try{add(await fetch(LAND+u.layer+'/FeatureServer/0/query?'+new URLSearchParams({objectIds:u.OBJECTID,outFields:'Unit_Nm',outSR:4326,geometryPrecision:5,maxAllowableOffset:.0001,f:'geojson'})).then(r=>r.json()))}
+    catch{b.disabled=false;$('help').textContent='The boundary did not arrive. Try again.'}}
+   $('units').append(b)
+  }
+ }catch{$('units').innerHTML='<p>The boundary service did not answer. Try again, or draw the shape.</p>'}
+}
+map.onpointerdown=e=>{
+ if(e.button||e.target.closest('.zoom'))return
+ const p=from(e),t=e.target.dataset||{};map.setPointerCapture(e.pointerId)
+ hold={p,center:px(center),moved:false,kind:mode==='box'?'box':'map'}
+ if(t.at||t.new){const [a,b,i]=(t.at||t.new).split(',').map(Number),r=shapes[a][b];hold={...hold,kind:'corner',r,i};if(t.new)r.splice(i,0,place(p))}
+}
+map.onpointermove=e=>{
+ if(!hold)return
+ const p=from(e),dx=p[0]-hold.p[0],dy=p[1]-hold.p[1]
+ if(!hold.moved&&Math.hypot(dx,dy)<4)return
+ hold.moved=true
+ if(hold.kind==='corner'){const n=hold.r.length-1;hold.r[hold.i]=place(p);if(hold.i===0)hold.r[n]=hold.r[0];if(hold.i===n)hold.r[0]=hold.r[n]}
+ else if(hold.kind==='box'){const a=place(hold.p),b=place(p);line=[a,[b[0],a[1]],b,[a[0],b[1]],a]}
+ else center=deg([hold.center[0]-dx,hold.center[1]-dy])
+ draw()
+}
+map.onpointerup=e=>{
+ if(!hold)return
+ const h=hold;hold=null
+ if(h.kind==='box'&&h.moved){line=line.slice(0,4);finish()}else if(h.kind==='corner')measure();else if(!h.moved)click(h.p)
+}
+map.onpointercancel=()=>{hold=null}
+map.ondblclick=e=>{
+ const hit=document.elementFromPoint(e.clientX,e.clientY)?.dataset?.at
+ if(mode!=='move'||!hit)return
+ const [a,b,i]=hit.split(',').map(Number),r=shapes[a][b]
+ if(r.length<5)return
+ r.splice(i,1);if(!i)r[r.length-1]=r[0];measure()
+}
+function turn(by,p=[map.clientWidth/2,map.clientHeight/2]){
+ const spot=place(p),z=Math.max(3,Math.min(16,zoom+by));if(z===zoom)return
+ zoom=z;const q=px(spot);center=deg([q[0]-p[0]+map.clientWidth/2,q[1]-p[1]+map.clientHeight/2]);draw()
+}
+let wheel=0
+map.addEventListener('wheel',e=>{e.preventDefault();wheel+=e.deltaY;if(Math.abs(wheel)>60){turn(wheel<0?1:-1,from(e));wheel=0}},{passive:false})
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape')setMode('move');if(e.key==='Enter'&&mode==='draw'&&e.target.tagName!=='BUTTON')finish();if(e.key==='Backspace'&&line.length){line.pop();draw()}})
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>setMode(b.dataset.mode)
+$('in').onclick=()=>turn(1);$('out').onclick=()=>turn(-1);$('look').onclick=()=>{photo=!photo;$('look').textContent=photo?'Map':'Photo';draw()}
+$('undo').onclick=()=>{shapes.splice(-added.pop());setMode('move');measure()};$('clear').onclick=()=>{shapes=[];added=[];setMode('move');measure()}
+$('file').onchange=async e=>{try{add(JSON.parse(await e.target.files[0].text()))}catch{$('help').textContent='That file has no polygon in longitude and latitude.'}e.target.value=''}
+$('find').onsubmit=async e=>{
+ e.preventDefault();const words=$('words').value.trim(),pair=words.match(/^(-?\d+\.?\d*)[,\s]+(-?\d+\.?\d*)$/)
+ if(!words)return
+ if(pair){center=[+pair[2],+pair[1]];zoom=12;return draw()}
+ $('places').innerHTML='<p class="quiet">Searching…</p>'
+ try{
+  const d=await fetch(NAMES+new URLSearchParams({searchText:words,layers:'1,2,3,5,6,7,10',searchFields:'gaz_name',sr:4326,f:'json'})).then(r=>r.json()),exact=n=>n.toLowerCase()===words.toLowerCase()?0:1
+  const found=d.results.filter(f=>f.geometry).sort((a,b)=>exact(a.value)-exact(b.value)).slice(0,8)
+  $('places').innerHTML=found.length?'':'<p>No match. Try a nearby peak, lake or town.</p>'
+  for(const f of found){const b=document.createElement('button'),g=f.geometry.points?.[0]||[f.geometry.x,f.geometry.y];b.innerHTML=esc(f.value)+` <small>${esc(f.attributes.gaz_featureclass)}, ${esc(f.attributes.county_name)}, ${esc(f.attributes.state_alpha)}</small>`
+   b.onclick=()=>{center=g;zoom=11;$('places').innerHTML='';draw()};$('places').append(b)}
+ }catch{$('places').innerHTML='<p>The place name service did not answer. Type a latitude and longitude instead.</p>'}
+}
+$('save').onclick=async()=>{const s=await send('/save',collection()).catch(()=>({}));$('saved').innerHTML=s.saved?'<b>Saved.</b> You can close this page. Next: <code>python starter/gather.py</code>':'<span class="bad">It was not saved. Check the script in your terminal.</span>'}
+addEventListener('resize',draw)
+setMode('move')
+fetch('/area').then(r=>r.json()).then(g=>g?add(g):measure()).catch(()=>{measure();$('help').textContent='The saved outline can\'t be shown. Draw a new one, and saving will replace it.'})
+</script></html>

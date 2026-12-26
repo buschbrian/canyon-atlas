@@ -11,6 +11,8 @@
 | `node tests/live.mjs` | Feeds, county pages and the review date, over the internet | Weekly, after you adapt it |
 | A person with a browser | Everything a script can't judge | Every release |
 
+If you change `starter/draw.py`, `gather.py` or another script that reads the drawn area, run `python -B tests/check_drawn_area.py`. It builds a small made-up map in a temporary folder and downloads nothing.
+
 The LiDAR ride has two more, `tests/check_canyon.py` and `tests/corridor.mjs`. See [page 9](09-lidar-road-ride.md).
 
 ## Your first test run

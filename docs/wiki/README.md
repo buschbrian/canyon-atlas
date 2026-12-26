@@ -29,7 +29,7 @@ Build them in that order. Each one is useful by itself, and each depends on the 
 | Page | Step | Needed? |
 |---|---|---|
 | [1. Cost and effort](01-cost-and-effort.md) | Decide which edition you can support | Required |
-| [2. Choose your area](02-choose-your-area.md) | Pick a 20 × 10 km window | Required |
+| [2. Choose your area](02-choose-your-area.md) | Draw your area, at any size | Required |
 | [3. Find your data](03-find-your-data.md) | Check that elevation, trails and a road exist | Required |
 | [4. Setup](04-setup.md) | Install the tools (do this part before page 2), then copy the code | Required |
 | [5. Terrain](05-terrain.md) | Make the elevation grid and point the atlas at your area | Required |

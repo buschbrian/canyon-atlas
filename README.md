@@ -8,11 +8,13 @@ A 3D recreation map of Mill Creek Canyon near Millcreek, Utah, with a guide to b
 
 The trees change with the date, and the scripts look up which trees grow in your area. [Test maps from New Hampshire to Hawaii](docs/wiki/27-other-states.md).
 
+**Draw your own area, at any size.** Run `python starter/draw.py`, draw a shape or click a park or forest, and the scripts work out the rest. [How it works](docs/wiki/02-choose-your-area.md).
+
 **[See it all in the visual guide](docs/wiki/00-visual-guide.md)**, or read [how the trees are drawn](docs/wiki/25-trees-and-seasons.md).
 
 **Start with the [wiki](docs/wiki/README.md).** It is written for a GIS analyst. You do not need to know web development.
 
-**Using an AI agent?** [AGENTS.md](AGENTS.md) gives it the steps, checks and limits. [File formats](docs/wiki/26-file-formats.md) describes every data file.
+**Using an AI agent?** [AGENTS.md](AGENTS.md) gives it the steps, checks and limits. `starter/gather.py` writes it a summary of everything inside your area, so it knows the place before it starts. [File formats](docs/wiki/26-file-formats.md) describes every data file.
 
 ## What is here
 
