@@ -14,7 +14,7 @@ import sys
 from pyproj import Transformer
 import shapely as sh
 
-from area import DRAWN, detail, window
+from area import DRAWN, detail, shapes, window
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8770
 HOSTS = (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
@@ -29,9 +29,8 @@ def size(found):
         return {"error":str(error)}
     except Exception:
         return {"error":"This shape can't be read"}
-    raw = [sh.geometry.shape(f.get("geometry") or f) for f in found.get("features", [found])]
     # Many official boundaries touch or cross themselves by a hair. Only a crossing that changes the area matters.
-    note = ("The outline crosses itself, so check that the right ground is filled" if any(abs(g.area-sh.make_valid(g).area) > .01*sh.make_valid(g).area for g in raw)
+    note = ("The outline crosses itself, so check that the right ground is filled" if any(abs(g.area-sh.make_valid(g).area) > .01*sh.make_valid(g).area for g in shapes(found))
             else "This is very small. Check that you meant to draw it" if area.area < 1e5 else "")
     corners = [(west, top), (west+width, top), (west+width, top-height), (west, top-height), (west, top)]
     back = Transformer.from_crs(zone, 4326, always_xy=True)
@@ -63,11 +62,11 @@ class Page(BaseHTTPRequestHandler):
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
         if not self.ours() or self.headers.get("Content-Type") != "application/json" or length > 50_000_000:
-            return self.answer(403, b"{}")
+            return self.answer(403, b'{"error":"The script refused this shape. It takes up to 50 MB, from this page only"}')
         try:
             found = json.loads(self.rfile.read(length))
         except ValueError:
-            return self.answer(400, b"{}")
+            return self.answer(400, b'{"error":"This shape can\'t be read"}')
         result = size(found)
         if self.path == "/save" and "error" not in result:
             DRAWN.parent.mkdir(exist_ok=True)

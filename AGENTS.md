@@ -31,7 +31,7 @@ Work in a fresh copy. Setup is on page 4. Run everything from the repository roo
 |---|---|---|
 | 1 | `node tests/check.mjs` on the untouched copy | It ends with `Planning tools passed` |
 | 2 | `python starter/draw.py` in the background. **Ask the person to open the page, draw their area and save it** | `work/area.geojson` exists. `python starter/area.py` prints four numbers, then the size, the detail and `Your area is` |
-| 2a | If the person has their own trail file, save it as `work/trails.geojson` and set `TRAIL_ID` and `TRAIL_NAME` in `starter/area.py` first. Then `python starter/gather.py` | It ends with `Wrote work/area.md`. If it names something to finish, wait a few minutes and run it again |
+| 2a | If the person has their own trail file, save it as `work/trails.geojson` in longitude and latitude (page 3 converts GPX) and set `TRAIL_ID` and `TRAIL_NAME` in `starter/area.py` first. Then `python starter/gather.py` | It ends with `Wrote work/area.md`. If it names something to finish, wait a few minutes and run it again |
 | 2b | **Read all of `work/area.md`.** Then fill in the rest of `starter/area.py` with the person (page 5) | You can say what is in the area, who manages it and which road people arrive on |
 | 3 | `python starter/osm.py get` | It prints the road's length "as one line". If the road name is wrong, it lists the names to choose from |
 | 3a | If you had agency trails, `python starter/osm.py lines` | It prints how many trails switched. Rows with an empty `use` column in `work/osm_matches.csv` are for the person |
@@ -103,6 +103,7 @@ These need local knowledge. Don't fill them in yourself:
 ```sh
 node tests/check.mjs                      # for changes to this repository's own map
 node starter/check_first_map.mjs          # for a new map in public/
+python -B tests/check_drawn_area.py       # for changes to the scripts in starter/
 ```
 
 For a test map, name its folder: `node starter/check_first_map.mjs examples/snowies`.

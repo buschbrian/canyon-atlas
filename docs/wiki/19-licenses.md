@@ -45,9 +45,9 @@ The roofer and CFTree programs are not in the repository. Do not add them.
 
 ## OpenStreetMap takes extra care
 
-If your road, buildings or displayed paths come from OpenStreetMap, the database license applies to that data:
+If your road, trails, names, buildings or displayed paths come from OpenStreetMap, the database license applies to that data. The MIT License does not cover it:
 
-- Show the credit on the map. The atlas does this at the bottom of the screen whenever the road shows. **If your road comes from another source, this credit still appears**, so change it in `public/app.js` if you use no OpenStreetMap data.
+- Show the credit on the map. A new map does this at the bottom of the screen in every view. **If your data comes from other sources, this credit still appears**, so change it in `public/app.js` if you use no OpenStreetMap data.
 - Say on your Sources page that the data is under ODbL 1.0.
 - If you publish a changed or combined database, you may have to offer it under the same license. The site already publishes the data in `data.js`. Millcreek's Sources page explains how to read it.
 

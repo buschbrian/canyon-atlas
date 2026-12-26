@@ -175,6 +175,9 @@ edit(APP, "['TRAILHEAD','Trailheads']].map(", "['TRAILHEAD','Trailheads']].filte
 edit(APP, "['PICNIC SITE','table','Picnics']].map(", "['PICNIC SITE','table','Picnics']].filter(([k])=>k!=='PICNIC SITE'||D.places.some(p=>p[1]===k)).map(")
 edit(APP, "'Canyon trails'", "'Trails'")
 
+# Trails, roads and names can all come from OpenStreetMap here, so its credit stays on in every view.
+edit(APP, "visible.osm||(era==='relief'&&visible.roads&&tab!=='Weather')?link('osm')+' · ODbL':''", "link('osm')+' · ODbL'")
+
 # Page header, footer and notices.
 PAGE, name = "public/index.html", html.escape(TITLE)
 edit(APP, "USGS 3DEP · LiDAR relief", "USGS 3DEP · Shaded relief")   # Some of the ground may come from older surveys.

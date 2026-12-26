@@ -21,7 +21,7 @@ import urllib.request
 import numpy as np
 import shapely as sh
 
-from area import BBOX, CELL, HEIGHT, OUTLINE, ROAD, ROAD_ON_MAP, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, to_degrees, to_grid
+from area import BBOX, CELL, HEIGHT, OUTLINE, ROAD, ROAD_ON_MAP, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, plain, to_degrees, to_grid
 
 WORK = Path("work")
 SAVED, MATCHES, AGENCY, NAMED = WORK/"osm.json", WORK/"osm_matches.csv", WORK/"trails_agency.geojson", WORK/"names.csv"
@@ -82,6 +82,9 @@ out geom;"""
             if i["type"] == "way":
                 i["geometry"] = [at[k] for k in i["nodes"] if k in at]
         found = [i for i in found.values() if i.get("tags")]
+    for i in found:   # Anyone can edit OpenStreetMap, and these names end up on a web page.
+        if "tags" in i:
+            i["tags"] = {k:plain(v) for k, v in i["tags"].items()}
     SAVED.write_text(json.dumps({"elements":found}))
 
 
@@ -278,7 +281,7 @@ def trails(found):
     print("  Nobody has checked that these trails are open to the public. Compare them with the land manager's map.")
 
 
-def plain(name):
+def bare(name):
     """A name without the words that agencies write in different ways."""
     words = re.sub(r"[^a-z0-9 ]", "", fold(name).replace("-", " ").replace("/", " ")).split()
     return " ".join(sorted(w.rstrip("s") for w in words if w not in ("trail", "tr", "the", "path", "nrt", "mount", "mountain", "mt", "mtn")))
@@ -318,7 +321,7 @@ def lines(found):
         for i, line in inside.items():
             spots = sh.line_interpolate_point(line if line.geom_type == "LineString" else max(sh.get_parts(line), key=sh.length), np.linspace(0, 1, 20), normalized=True)
             away = {k:float(sh.distance(spots, g).mean()) for k, g in agency.items()
-                    if (k.upper() in numbers(found[i][0]) or i in names and plain(names[i]) == plain(label[k]) != "") and line.distance(g) < 1000}
+                    if (k.upper() in numbers(found[i][0]) or i in names and bare(names[i]) == bare(label[k]) != "") and line.distance(g) < 1000}
             if away:
                 named[min(away, key=away.get)].append(i)
         ids, tree = list(inside), sh.STRtree(list(inside.values()))

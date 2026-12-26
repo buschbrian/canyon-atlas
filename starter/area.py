@@ -4,6 +4,7 @@ Starter script from the atlas wiki, in docs/wiki/.
 """
 from pathlib import Path
 import json
+import re
 import sys
 
 from pyproj import Transformer
@@ -34,10 +35,20 @@ WIDTH, HEIGHT, CELL = 20000, 10000, 5   # Size of the window and of one picture 
 OUTLINE = None                        # The drawn area on the map grid
 
 
+def shapes(found):
+    """Every shape in a GeoJSON file. Rows without one are skipped."""
+    rows = found.get("features", [found])
+    return [sh.force_2d(sh.geometry.shape(g)) for g in (f.get("geometry", f) for f in rows) if g]
+
+
+def plain(text):
+    """A name from a public map or someone's file, on one line and without the characters that could add code to a web page."""
+    return " ".join(re.sub('[<>"]', "", str(text)).split())
+
+
 def window(found):
     """The zone, corner, size and detail that hold a whole drawn area, with a margin around it. It reads GeoJSON."""
-    shapes = [sh.force_2d(sh.geometry.shape(f.get("geometry") or f)) for f in found.get("features", [found])]
-    area = sh.union_all([p for g in shapes for p in sh.get_parts(sh.make_valid(g)) if "Polygon" in p.geom_type])
+    area = sh.union_all([p for g in shapes(found) for p in sh.get_parts(sh.make_valid(g)) if "Polygon" in p.geom_type])
     if area.is_empty:
         sys.exit("The drawn area has no polygon in it")
     if not (-180 <= area.bounds[0] and area.bounds[2] <= -60 and 15 <= area.bounds[1] and area.bounds[3] <= 72):
@@ -67,7 +78,10 @@ def detail(cell):
 
 
 if DRAWN.exists() and Path(sys.argv[0]).name != "draw.py":   # The drawing page must open even when the saved outline can't be used.
-    EPSG, WEST, TOP, WIDTH, HEIGHT, CELL, OUTLINE = window(json.loads(DRAWN.read_text()))
+    try:
+        EPSG, WEST, TOP, WIDTH, HEIGHT, CELL, OUTLINE = window(json.loads(DRAWN.read_text()))
+    except Exception as error:
+        sys.exit(f"{DRAWN} can't be read as GeoJSON polygons ({error}). Draw the area again with starter/draw.py, or save a GeoJSON file there")
 
 assert 26901 <= EPSG <= 26923, "EPSG must be a NAD83 UTM zone, 26901 to 26923"
 assert ENTRANCE in ("west", "east", "north", "south"), "ENTRANCE must be west, east, north or south"

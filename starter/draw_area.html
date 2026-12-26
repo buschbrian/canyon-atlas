@@ -108,8 +108,8 @@ function show(points){
 // Large files would overflow Math.min(...), so only a share of their points sets the view.
 const spots=()=>{const all=shapes.flatMap(s=>s[0]);return all.filter((_,i)=>i%Math.ceil(all.length/5000)===0)}
 function add(g){
- const flat=r=>r.map(p=>[p[0],p[1]])
- const found=(g.features||[g]).map(f=>f.geometry||f).flatMap(f=>f.type==='Polygon'?[f.coordinates]:f.type==='MultiPolygon'?f.coordinates:f.type==='GeometryCollection'?f.geometries.filter(p=>p.type==='Polygon').map(p=>p.coordinates):[])
+ const flat=r=>{const q=r.map(p=>[p[0],p[1]]);return q[0].join()===q.at(-1).join()?q:[...q,q[0]]}   // Some programs leave a ring open.
+ const found=(g.features||[g]).map(f=>f.geometry||f).flatMap(f=>f.type==='Polygon'?[f.coordinates]:f.type==='MultiPolygon'?f.coordinates:f.type==='GeometryCollection'?f.geometries.filter(p=>p.type==='Polygon').map(p=>p.coordinates):[]).map(s=>s.filter(r=>r.length>2)).filter(s=>s.length)
  if(!found.length||!found.flat(2).every(p=>Math.abs(p[0])<=180&&Math.abs(p[1])<=85))throw Error('no polygon in degrees')
  shapes.push(...found.map(s=>s.map(flat)));added.push(found.length);setMode('move');show(spots());measure()
 }

@@ -16,7 +16,7 @@ from rasterio.features import rasterize
 import shapely as sh
 from PIL import Image
 
-from area import CELL, ENTRANCE, EPSG, GATE, HEIGHT, OUTLINE, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, stretch, to_grid
+from area import CELL, ENTRANCE, EPSG, GATE, HEIGHT, OUTLINE, TOP, TRAIL_ID, TRAIL_NAME, WEST, WIDTH, plain, stretch, to_grid
 
 IN = Path("work")   # dem5.tif, trails.geojson, roads.geojson, places.csv, and lakes.geojson and streams.geojson if you have them
 FEET = 3.28084
@@ -92,8 +92,8 @@ def tidy(name):
 
 names = {}
 def trail_key(p):
-    key = str(p[TRAIL_ID]).strip()
-    names.setdefault(key, tidy(str(p[TRAIL_NAME]).strip()))
+    key = plain(p[TRAIL_ID])
+    names.setdefault(key, tidy(plain(p[TRAIL_NAME])))
     return key
 
 routes = {}

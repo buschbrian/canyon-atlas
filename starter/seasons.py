@@ -125,9 +125,9 @@ def leaf_record(leafy):
         for wait in (5, 20, None):   # The service is often busy for a moment.
             try:
                 return json.load(urllib.request.urlopen(request, timeout=60))
-            except (OSError, ValueError):
+            except (OSError, ValueError) as error:
                 if wait is None:
-                    raise
+                    sys.exit(f"NASA's leaf record did not answer ({error}). Nothing was changed. Run this again later")
                 time.sleep(wait)
 
     if LEAVES.exists():
@@ -143,7 +143,8 @@ def leaf_record(leafy):
     i, j = ((east-WEST)//CELL).astype(int), ((TOP-north)//CELL).astype(int)
     inside = (i >= 0) & (i < COLS) & (j >= 0) & (j < ROWS)
     part = np.where(inside, leafy[j.clip(0, ROWS-1), i.clip(0, COLS-1)], 0)
-    pick = next((part > least for least in (.6, .4, .2) if (part > least).sum() >= 15), None)
+    enough = min(15, max(4, int(inside.sum())//4))   # A small area has few cells of 500 m.
+    pick = next((part > least for least in (.6, .4, .2) if (part > least).sum() >= enough), None)
     if pick is None:
         return None
     years = {}
@@ -152,7 +153,7 @@ def leaf_record(leafy):
             year = int(s["calendar_date"][:4])
             v = np.array(s["data"], float).reshape(rows, cols)[pick]
             v = v[(v > 0) & (v < 32767)]
-            if len(v) >= 10:
+            if len(v) >= min(10, enough):
                 years.setdefault(year, {})[phase] = float(np.median(v))-(date(year, 1, 1)-date(1970, 1, 1)).days+1
     whole = [[y[p] for p in PHASES] for y in years.values() if len(y) == 6]
     return np.median(whole, axis=0), sorted(years), int(pick.sum())
@@ -243,7 +244,7 @@ if __name__ == "__main__":
         found["leaves"] = dates.tolist()
         print(f"Leaves, from {count} cells of 500 m, {years[0]} to {years[-1]}: out by {plain_date(dates[1])}, half gone by {plain_date(dates[4])}, bare by {plain_date(dates[5])}")
     else:
-        print("Too few plants here drop their leaves, so the leaf dates stay as they were")
+        print("Too few plants here drop their leaves, so the leaf dates are still those of Mill Creek Canyon in Utah. If someone local knows when color is best, put the day in COLOR in starter/area.py and run this again")
 
     dates = found.get("leaves", trees.MILL_CREEK)
     most = max((g for k, g in enumerate(trees.GROUPS) if k not in stays), key=area.get, default=None)

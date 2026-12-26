@@ -80,7 +80,9 @@ def elevation():
     def there(url):
         try:
             return urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers={"User-Agent":"atlas-builder"}), timeout=30).status == 200
-        except urllib.error.HTTPError:
+        except urllib.error.HTTPError as error:
+            if error.code not in (403, 404):
+                raise   # A busy server is not open sea.
             return False   # Open sea has no file.
     with ThreadPoolExecutor(4) as pool:
         squares = [u for u, ok in zip(squares, pool.map(there, squares)) if ok]
